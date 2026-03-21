@@ -1,0 +1,49 @@
+Everyone's prompts combined
+--- Prathmesh ---
+
+
+1. "ok listen up. read the root docs and align with our system: Next.js frontend, Go gateway, and FastAPI engine. i want strict folder isolation. dont touch files outside ai-engine. follow the master json contract or everything breaks."
+
+2. "scaffold the core deterministic flow in ai-engine/main.py. i need a /analyze endpoint. use gitpython to shallow clone depth 1. use os.walk for M1 and find M2 entrypoint. i want deterministic code, no AI guessing yet. make it clean and modular."
+
+3.  "the M3 graph needs to work with React Flow. refactor the output so nodes have unique IDs and labels, and edges have source/target. i want the frontend to just render it without doing any map/filter bullshit."
+
+4. "fuck, the relative imports in python like 'from .utils' or 'from ..config' are breaking the graph logic. it just says '..config' in the json instead of the full path. help me fix the resolver in main.py. it needs to mathematically resolve the absolute path from the repo root so the frontend knows exactly which node is which. no basenames, give me full paths."
+
+5."re-verify M1 and M2 logic. i dont trust it. M1 must be a stable path list. for M2, if there are multiple files like server.js and index.js, choose the one closest to the root. use a scoring system. i want this rock solid."
+
+6."i have the chul to add god-mode. implement generate_ai_insights() using FastRouter. feed the M1/M2/M3 JSON into prompts for B3 (summary) and B1 (critical files). i want the AI to reason on the graph we built. keep the contract shape exactly as it is."
+
+7.  "mandatory commit coming. run a real smoke test on /health and /analyze. i need the exact response shape logged so the backend guy knows what he's getting. don't treat docs as optional, update the AI logs now."
+
+8.  "the b2 execution flow needs to be a story. trace the import chain from the entry point. use BFS to find the path: route -> controller -> service. send this chain to the LLM and ask it to explain the user request flow in 4 steps."
+
+9. "final boss: blast radius. build a POST /impact-radius endpoint. if i give you a filename, use the dependency graph to find all parent nodes recursively. tell me exactly what breaks if i change that file."
+
+
+--- Jasjyot ---
+
+1.  "architect changed my stack from springboot to go fiber. i've never used fiber. give me a main.go that handles CORS and connects to NeonDB/Postgres. i need a table for codebase_reports using JSONB."
+
+2. "why the hell is my container saying 'connection refused'? oh, i was using localhost. help me fix the URL to hit http://ai-engine:8000 instead. i need to make a real HTTP Post to the python engine now."
+
+3.  "the AI is taking too long for big repos. architect says use Redis. show me how to check redis for the repo_url first. if it's there, return it in 1ms. if not, call python and then cache it. make the cache last 1 hour."
+
+4.  "the json from the ai engine just got massive. it has security sentinel and evolution tracer now. help me update my Go structs and the database 'upsert' logic so it doesn't crash on the new fields."
+
+5.  "i need to prove the speed. show me how to log the exact response time in milliseconds for every request. i want to see that 0.51ms flex in the terminal."
+
+
+--- Shlok ---
+
+
+1.  "nextjs 14 dashboard. i want a dark mode 'cyber' look. give me a tailwind config with neon blue glow shadows. build a search bar that looks like a command palette."
+
+2.  "the graph is a mess! react-flow is spawning all 30 nodes on top of each other. give me a dagre or simple force-layout logic to spread them out automatically so it's readable."
+
+3. "help me render markdown inside the summary card. the AI is sending back bold text and lists but it looks like raw strings in my div. use react-markdown."
+
+4. "architect wants a visual pulse. when i hover over a step in the execution flow sidebar, find the node with that name in react-flow and make it scale up or glow red. how do i trigger this across components?"
+
+5.] "add a toggle for 'Technical Mode.' if it's on, show labels like [M1], [B2] next to the cards. judges need to see we hit every requirement. also add the pulsing Source-of-Truth badges in the corner."
+
