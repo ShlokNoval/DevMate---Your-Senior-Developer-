@@ -36,3 +36,36 @@
 - Verified gateway compilation using containerized Go 1.22 toolchain.
 - Verified runtime startup with required env vars (`NEON_DB_URL`, `AI_ENGINE_URL`).
 - Confirmed gateway liveness via `GET /health` returning HTTP `200` with `{"status":"Gateway OK"}`.
+
+## [21-March-2026 12:20] - Main Branch Full-Stack Integration (AI + Gateway + UI)
+- Integrated UI layer from `feat/ui-core` branch tree into `main` workspace state.
+- Completed dependency/container fixes for integrated stack:
+	- added runnable `docker-compose.yml` (services: `redis`, `postgres`, `ai-engine`, `go-gateway`, `frontend`)
+	- completed missing service Dockerfiles for AI and gateway
+	- upgraded frontend runtime image to Node 20 for Next.js compatibility
+	- installed frontend dependencies via `npm ci`
+- Brought up full stack with `docker compose up --build -d`; services observed running/healthy.
+
+## [21-March-2026 12:25] - E2E Acceptance Metrics (Gateway Entry)
+- Test repo: `https://github.com/octocat/Spoon-Knife`
+- True cold-path enforced by deleting both cache layers before request:
+	- Redis key `ragbuster:<repo_url>` cleared
+	- Postgres cache row(s) in `codebase_reports` cleared
+- Timings captured:
+	- cold analyze: `1.131408s`
+	- warm analyze: `0.000749s`
+- Response contract checks (`/api/analyze`):
+	- `status=success`
+	- `analysis.security_sentinel` present
+	- `analysis.m3_graph` present
+- Persistence check:
+	- `codebase_reports` row count for test repo after request: `1`
+- Cache behavior evidence:
+	- AI logs contain both `Redis Cache Miss` and `Redis Cache Hit` for the same repo key.
+
+## [21-March-2026 12:27] - Impact Radius Endpoint Validation
+- Validated `POST /impact-radius` on AI service (`http://127.0.0.1:8000`).
+- Final successful request uses body key `target_file` (not `changed_file`).
+- Response result:
+	- `status=success`
+	- nested `impact_radius` object present with `target_file`, `direct_and_transitive_impacted_files`, and `impacted_count`.

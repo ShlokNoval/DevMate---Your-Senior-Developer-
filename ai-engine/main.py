@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
 import os
 import re
 import shutil
@@ -55,6 +56,9 @@ class AnalyzeResponse(BaseModel):
 
 
 app = FastAPI(title="RAGBuster AI Engine")
+logger = logging.getLogger("ragbuster.ai")
+if not logging.getLogger().handlers:
+    logging.basicConfig(level=logging.INFO)
 
 
 class ApiError(Exception):
@@ -461,6 +465,33 @@ def _parse_b1_response(content: str) -> list[dict[str, str]]:
     return fallback_items
 
 
+def _extract_json_object(content: str) -> dict[str, Any] | None:
+    cleaned = content.strip()
+    if not cleaned:
+        return None
+
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    start_index = cleaned.find("{")
+    end_index = cleaned.rfind("}")
+    if start_index == -1 or end_index == -1 or end_index <= start_index:
+        return None
+
+    candidate = cleaned[start_index : end_index + 1]
+    try:
+        parsed = json.loads(candidate)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        return None
+    return None
+
+
 def _deterministic_critical_files(path: Path) -> list[dict[str, str]]:
     pattern_reasons = {
         "config.py": "Configuration bootstrap",
@@ -493,19 +524,32 @@ def _deterministic_critical_files(path: Path) -> list[dict[str, str]]:
 
 
 def generate_ai_insights(deterministic_data: dict[str, Any]) -> dict[str, Any]:
-    b3_prompt = (
-        "Based on this folder structure and dependency map, identify the primary tech stack "
-        "and write a 3-sentence architectural summary."
-    )
-    b1_prompt = (
-        "Identify the top 5 most critical files for system execution and explain WHY they are critical. "
-        "Return STRICT JSON array only in this format: "
-        "[{\"file\": \"<repo-relative-path>\", \"reason\": \"<why>\"}]"
+    combined_prompt = (
+        "Analyze the deterministic repository data and return ONLY strict JSON object with this schema: "
+        "{\"b3_summary\": \"<exactly 3 sentences>\", "
+        "\"b1_critical\": [{\"file\": \"/<repo-relative-path>\", \"reason\": \"<concise reason>\"}]}. "
+        "Rules: include up to 5 critical files, keep reasons concrete, and output valid JSON only."
     )
 
-    b3_summary = _call_fastrouter(b3_prompt, deterministic_data)
-    b1_raw = _call_fastrouter(b1_prompt, deterministic_data)
-    b1_critical = _parse_b1_response(b1_raw)
+    raw = _call_fastrouter(combined_prompt, deterministic_data)
+    parsed = _extract_json_object(raw)
+    if not parsed:
+        raise ApiError(502, "AI_PARSE_FAILED", "Unable to parse structured AI insights.")
+
+    b3_summary = str(parsed.get("b3_summary", "")).strip()
+    critical_raw = parsed.get("b1_critical", [])
+    b1_critical: list[dict[str, str]] = []
+    if isinstance(critical_raw, list):
+        for item in critical_raw[:5]:
+            if not isinstance(item, dict):
+                continue
+            file_value = str(item.get("file", "")).strip()
+            reason_value = str(item.get("reason", "")).strip()
+            if file_value:
+                b1_critical.append({"file": file_value, "reason": reason_value})
+
+    if not b3_summary:
+        raise ApiError(502, "AI_EMPTY_SUMMARY", "AI summary is empty.")
 
     return {
         "b3_summary": b3_summary,
@@ -677,12 +721,12 @@ def impact_radius_from_graph(m3_graph: dict[str, Any], target_file: str) -> dict
 
 
 def impact_radius_warning(target_file: str, impacted_files: list[str]) -> str:
-    prompt = (
-        f"If I change the return type in {target_file}, these files may break: {impacted_files}. "
-        "Write a strict 2-sentence warning to the developer with concrete caution."
+    impacted_count = len(impacted_files)
+    preview = ", ".join(impacted_files[:3]) if impacted_files else "no direct dependents detected"
+    return (
+        f"Contract changes in {target_file} can propagate to {impacted_count} dependent files ({preview}). "
+        "Ship this change behind strict compatibility checks and integration tests before release."
     )
-    minimal_data = {"target_file": target_file, "impacted_files": impacted_files}
-    return _call_fastrouter(prompt, minimal_data)
 
 
 def build_fallback_summary(path: Path, deterministic_data: dict[str, Any]) -> str:
@@ -709,7 +753,9 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
     try:
         cached_response = _get_cached_analysis(repo_url)
         if cached_response:
+            logger.info("Redis Cache Hit | key=%s", _redis_cache_key(repo_url))
             return AnalyzeResponse(**cached_response)
+        logger.info("Redis Cache Miss | key=%s", _redis_cache_key(repo_url))
 
         repo_path = clone_repo_shallow(repo_url)
 
@@ -736,17 +782,10 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
 
         target_for_impact = m2_entry.get("file", "")
         impact_report = impact_radius_from_graph(m3_graph, target_for_impact)
-        try:
-            impact_warning = impact_radius_warning(
-                impact_report["target_file"],
-                impact_report["direct_and_transitive_impacted_files"][:20],
-            )
-        except Exception:
-            impact_warning = (
-                f"Changes in {impact_report['target_file']} can affect "
-                f"{impact_report['impacted_count']} dependent files. "
-                "Review all impacted callers before changing return contracts."
-            )
+        impact_warning = impact_radius_warning(
+            impact_report["target_file"],
+            impact_report["direct_and_transitive_impacted_files"][:20],
+        )
 
         response_payload = {
             "repo_url": repo_url,
@@ -794,16 +833,10 @@ def analyze_impact_radius(request: ImpactRadiusRequest) -> dict[str, Any]:
         repo_path = clone_repo_shallow(str(request.repo_url))
         graph = extract_dependencies(repo_path)
         impact = impact_radius_from_graph(graph, request.target_file)
-        try:
-            warning = impact_radius_warning(
-                impact["target_file"],
-                impact["direct_and_transitive_impacted_files"][:20],
-            )
-        except Exception:
-            warning = (
-                f"{impact['target_file']} has {impact['impacted_count']} direct/transitive dependents. "
-                "Assess interface compatibility before release."
-            )
+        warning = impact_radius_warning(
+            impact["target_file"],
+            impact["direct_and_transitive_impacted_files"][:20],
+        )
 
         return {
             "repo_url": str(request.repo_url),

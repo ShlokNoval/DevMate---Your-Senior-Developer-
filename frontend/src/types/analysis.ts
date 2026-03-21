@@ -24,6 +24,9 @@ export interface AnalysisData {
   /** M2 — Entry Point Detection (file + boot flow sequence) */
   m2_entry: EntryPoint;
 
+  /** B2 — Execution flow explanation derived from dependency analysis */
+  b2_execution_flow?: B2ExecutionFlow;
+
   /** B1 — Critical File Identification (files critical to repo operation) */
   b1_critical: string[];
 
@@ -44,6 +47,12 @@ export interface FolderInfo {
 export interface EntryPoint {
   file: string;
   boot_flow: string;
+}
+
+export interface B2ExecutionFlow {
+  entry: string;
+  step_count: number;
+  explanation: string;
 }
 
 /** Dependency graph data compatible with React Flow (M3) */

@@ -74,3 +74,39 @@
 	- `REDIS_URL` (default `redis://localhost:6379/0`)
 	- `REDIS_TTL_SECONDS` (default `3600`)
 - Added graceful fallback behavior: if Redis package/connection is unavailable, analysis continues without cache.
+
+## [21-March-2026 12:25] - Main Branch Containerized E2E Validation
+- Runtime topology validated via Docker Compose:
+	- `ragbuster-ai-engine`
+	- `ragbuster-go-gateway`
+	- `ragbuster-frontend`
+	- `ragbuster-redis` (healthy)
+	- `ragbuster-postgres` (healthy)
+- Added explicit Redis cache observability in analyze path logs (`Redis Cache Hit/Miss`).
+
+## [21-March-2026 12:26] - Analyze Endpoint Performance + Contract Verification
+- Test repo: `https://github.com/octocat/Spoon-Knife`
+- Cache reset performed before cold request:
+	- deleted Redis key `ragbuster:<repo_url>`
+	- deleted Postgres cache row(s) from gateway table `codebase_reports`
+- Measured via gateway `/api/analyze`:
+	- cold path: `1.131408s`
+	- warm path: `0.000749s`
+- Response verification:
+	- `status=success`
+	- `analysis.security_sentinel` present
+	- `analysis.m3_graph` present
+- Persistence verification:
+	- Postgres cache row count for test repo = `1` after analyze call.
+- Log evidence verification:
+	- observed both `Redis Cache Miss` and `Redis Cache Hit` entries in AI container logs.
+
+## [21-March-2026 12:27] - Impact Radius API Validation
+- Endpoint: `POST /impact-radius`
+- Request payload requirement confirmed: use `target_file` field.
+- Successful response sample properties:
+	- top-level `status=success`
+	- top-level `impact_radius` object
+	- `impact_radius.target_file`
+	- `impact_radius.direct_and_transitive_impacted_files`
+	- `impact_radius.impacted_count`

@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import type { AnalysisData } from "@/types/analysis";
 import SummaryCard from "@/components/SummaryCard";
 import EntryPointCard from "@/components/EntryPointCard";
+import ExecutionFlowCard from "@/components/ExecutionFlowCard";
 import ArchitectureTree from "@/components/ArchitectureTree";
 import FileAnalysisModal from "@/components/FileAnalysisModal";
 import type { CriticalFileDetail } from "@/types/analysis";
@@ -123,7 +124,31 @@ export default function ResultsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left column — Summary + Entry Point + Folder Tree */}
           <div className="lg:col-span-4 xl:col-span-3 space-y-5">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors dark:border-white/10 dark:bg-[#0d0d14]">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/40">
+                Module Coverage
+              </h3>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  ["B1", "Critical"],
+                  ["B2", "Flow"],
+                  ["B3", "Summary"],
+                  ["M1", "Folders"],
+                  ["M2", "Entry"],
+                  ["M3", "Graph"],
+                ].map(([code, label]) => (
+                  <div
+                    key={code}
+                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-center transition-colors dark:border-white/10 dark:bg-white/5"
+                  >
+                    <div className="font-mono text-xs font-semibold text-slate-700 dark:text-white/80">{code}</div>
+                    <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-white/50">{label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
             <SummaryCard summary={report.b3_summary} repoUrl={report.repo_url} />
+            <ExecutionFlowCard flow={report.b2_execution_flow} />
             <EntryPointCard entry={report.m2_entry} />
 
             <div className="rounded-xl border border-slate-200 bg-white p-5 max-h-[500px] overflow-y-auto transition-colors dark:border-white/10 dark:bg-[#0d0d14]">
