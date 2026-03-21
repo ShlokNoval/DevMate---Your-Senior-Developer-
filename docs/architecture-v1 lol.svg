@@ -1,0 +1,51 @@
+<svg width="2200" height="1200" viewBox="0 0 2200 1200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1f2937"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="2200" height="1200" fill="url(#bg)"/>
+  <text x="1100" y="90" text-anchor="middle" fill="#e5e7eb" font-size="52" font-family="Inter,Arial,sans-serif" font-weight="700">Wings RAGBuster V1 Architecture</text>
+
+  <rect x="120" y="220" width="520" height="300" rx="24" fill="url(#panel)" stroke="#60a5fa" stroke-width="3"/>
+  <text x="380" y="290" text-anchor="middle" fill="#93c5fd" font-size="36" font-family="Inter,Arial,sans-serif" font-weight="700">Frontend</text>
+  <text x="380" y="340" text-anchor="middle" fill="#d1d5db" font-size="28" font-family="Inter,Arial,sans-serif">Next.js + React Flow</text>
+  <text x="380" y="385" text-anchor="middle" fill="#9ca3af" font-size="24" font-family="Inter,Arial,sans-serif">Live SSE + Markdown UX</text>
+
+  <rect x="840" y="180" width="520" height="380" rx="24" fill="url(#panel)" stroke="#22d3ee" stroke-width="3"/>
+  <text x="1100" y="255" text-anchor="middle" fill="#67e8f9" font-size="36" font-family="Inter,Arial,sans-serif" font-weight="700">Go Gateway</text>
+  <text x="1100" y="305" text-anchor="middle" fill="#d1d5db" font-size="28" font-family="Inter,Arial,sans-serif">Fiber API + SSE Stream</text>
+  <text x="1100" y="350" text-anchor="middle" fill="#9ca3af" font-size="24" font-family="Inter,Arial,sans-serif">Hot Cache + NeonDB + Source Badges</text>
+  <text x="1100" y="395" text-anchor="middle" fill="#9ca3af" font-size="24" font-family="Inter,Arial,sans-serif">Read/Write Timeout: 120s</text>
+
+  <rect x="1560" y="220" width="520" height="300" rx="24" fill="url(#panel)" stroke="#34d399" stroke-width="3"/>
+  <text x="1820" y="290" text-anchor="middle" fill="#6ee7b7" font-size="36" font-family="Inter,Arial,sans-serif" font-weight="700">AI Engine</text>
+  <text x="1820" y="340" text-anchor="middle" fill="#d1d5db" font-size="28" font-family="Inter,Arial,sans-serif">FastAPI Deterministic Analyzer</text>
+  <text x="1820" y="385" text-anchor="middle" fill="#9ca3af" font-size="24" font-family="Inter,Arial,sans-serif">M1/M2/M3 + B1/B2/B3 + Validation</text>
+
+  <rect x="860" y="700" width="360" height="220" rx="20" fill="#0f172a" stroke="#f59e0b" stroke-width="3"/>
+  <text x="1040" y="770" text-anchor="middle" fill="#fbbf24" font-size="30" font-family="Inter,Arial,sans-serif" font-weight="700">Redis</text>
+  <text x="1040" y="815" text-anchor="middle" fill="#d1d5db" font-size="24" font-family="Inter,Arial,sans-serif">Warm cache</text>
+
+  <rect x="1260" y="700" width="400" height="220" rx="20" fill="#0f172a" stroke="#a78bfa" stroke-width="3"/>
+  <text x="1460" y="770" text-anchor="middle" fill="#c4b5fd" font-size="30" font-family="Inter,Arial,sans-serif" font-weight="700">Postgres / NeonDB</text>
+  <text x="1460" y="815" text-anchor="middle" fill="#d1d5db" font-size="24" font-family="Inter,Arial,sans-serif">analysis_json persistence</text>
+
+  <line x1="640" y1="370" x2="840" y2="370" stroke="#38bdf8" stroke-width="5" marker-end="url(#arrow)"/>
+  <line x1="1360" y1="370" x2="1560" y2="370" stroke="#38bdf8" stroke-width="5" marker-end="url(#arrow)"/>
+  <line x1="1060" y1="560" x2="1040" y2="700" stroke="#38bdf8" stroke-width="5" marker-end="url(#arrow)"/>
+  <line x1="1160" y1="560" x2="1420" y2="700" stroke="#38bdf8" stroke-width="5" marker-end="url(#arrow)"/>
+
+  <text x="1100" y="1080" text-anchor="middle" fill="#9ca3af" font-size="24" font-family="Inter,Arial,sans-serif">
+    Request Flow: URL Input → Gateway Orchestration → Deterministic + AI Analysis → Cached, Trusted, Human-Readable Output
+  </text>
+</svg>

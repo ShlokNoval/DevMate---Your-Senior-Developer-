@@ -20,6 +20,8 @@ Everyone's prompts combined
 
 9. "final boss: blast radius. build a POST /impact-radius endpoint. if i give you a filename, use the dependency graph to find all parent nodes recursively. tell me exactly what breaks if i change that file."
 
+10. "we have dependency graph of modules only, can we make it of other elements? and is there any better way to visualze it?
+look at these individual boxes, how unreadable it is, u know any non-tech and tech guy should be able to read it from far distance, look at how actual graphs are, can be seen in pasted photo 3 and try to make something like that please , please make sure it looks good that white box and black box on it looks so ewwwww"
 
 --- Jasjyot ---
 
