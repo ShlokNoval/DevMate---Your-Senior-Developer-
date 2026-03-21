@@ -8,12 +8,14 @@ interface ArchitectureTreeProps {
   folders: FolderInfo[];
   criticalFiles: string[];
   onFileClick?: (file: string) => void;
+  showTechnicalLabels?: boolean;
 }
 
 export default function ArchitectureTree({
   folders,
   criticalFiles,
   onFileClick,
+  showTechnicalLabels = false,
 }: ArchitectureTreeProps) {
   // Check if a folder contains any critical files
   const isCriticalFolder = (folderPath: string): boolean => {
@@ -28,7 +30,7 @@ export default function ArchitectureTree({
         <Folder className="h-4 w-4" />
         Folder Structure
         <span className="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-600 transition-colors dark:bg-blue-500/10 dark:text-blue-400">
-          M1
+          {showTechnicalLabels ? "M1" : "Included"}
         </span>
       </h3>
 
@@ -82,7 +84,7 @@ export default function ArchitectureTree({
             <AlertTriangle className="h-4 w-4 text-red-400" />
             Critical Files
             <span className="ml-auto rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-600 transition-colors dark:bg-red-500/10 dark:text-red-400">
-              B1
+              {showTechnicalLabels ? "B1" : "Included"}
             </span>
           </h3>
           <div className="space-y-1">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, Download, Share2 } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { AnalysisData } from "@/types/analysis";
 import SummaryCard from "@/components/SummaryCard";
@@ -27,6 +27,7 @@ export default function ResultsPage() {
   const router = useRouter();
   const [report, setReport] = useState<AnalysisData | null>(null);
   const [selectedFileDetail, setSelectedFileDetail] = useState<CriticalFileDetail | null>(null);
+  const [showTechnicalLabels, setShowTechnicalLabels] = useState(false);
 
   useEffect(() => {
     // Retrieve report from sessionStorage
@@ -98,6 +99,12 @@ export default function ResultsPage() {
 
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setShowTechnicalLabels((value) => !value)}
+              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all dark:border-white/10 dark:bg-white/5 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              {showTechnicalLabels ? "Hide Technical Labels" : "Show Technical Labels"}
+            </button>
+            <button
               id="export-button"
               onClick={() => {
                 const blob = new Blob([JSON.stringify(report, null, 2)], {
@@ -126,36 +133,43 @@ export default function ResultsPage() {
           <div className="lg:col-span-4 xl:col-span-3 space-y-5">
             <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors dark:border-white/10 dark:bg-[#0d0d14]">
               <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/40">
-                Module Coverage
+                {showTechnicalLabels ? "Module Coverage" : "Analysis Coverage"}
               </h3>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  ["B1", "Critical"],
-                  ["B2", "Flow"],
-                  ["B3", "Summary"],
-                  ["M1", "Folders"],
-                  ["M2", "Entry"],
-                  ["M3", "Graph"],
+                  ["B1", "Critical Files"],
+                  ["B2", "Execution Flow"],
+                  ["B3", "AI Summary"],
+                  ["M1", "Folder Insights"],
+                  ["M2", "Entry Point"],
+                  ["M3", "Dependency Graph"],
                 ].map(([code, label]) => (
                   <div
                     key={code}
                     className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-center transition-colors dark:border-white/10 dark:bg-white/5"
                   >
-                    <div className="font-mono text-xs font-semibold text-slate-700 dark:text-white/80">{code}</div>
+                    <div className="font-mono text-xs font-semibold text-slate-700 dark:text-white/80">
+                      {showTechnicalLabels ? code : "Included"}
+                    </div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-white/50">{label}</div>
                   </div>
                 ))}
               </div>
             </div>
-            <SummaryCard summary={report.b3_summary} repoUrl={report.repo_url} />
-            <ExecutionFlowCard flow={report.b2_execution_flow} />
-            <EntryPointCard entry={report.m2_entry} />
+            <SummaryCard
+              summary={report.b3_summary}
+              repoUrl={report.repo_url}
+              showTechnicalLabels={showTechnicalLabels}
+            />
+            <ExecutionFlowCard flow={report.b2_execution_flow} showTechnicalLabels={showTechnicalLabels} />
+            <EntryPointCard entry={report.m2_entry} showTechnicalLabels={showTechnicalLabels} />
 
             <div className="rounded-xl border border-slate-200 bg-white p-5 max-h-[500px] overflow-y-auto transition-colors dark:border-white/10 dark:bg-[#0d0d14]">
               <ArchitectureTree
                 folders={report.m1_folders}
                 criticalFiles={report.b1_critical}
                 onFileClick={handleFileClick}
+                showTechnicalLabels={showTechnicalLabels}
               />
             </div>
           </div>
@@ -165,7 +179,7 @@ export default function ResultsPage() {
             <div className="sticky top-20">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 transition-colors dark:text-white/40">
-                  M3 — Dependency Graph
+                  {showTechnicalLabels ? "M3 — Dependency Graph" : "Dependency Graph"}
                 </h2>
                 <span className="text-xs text-slate-400 font-mono transition-colors dark:text-white/60">
                   {report.m3_graph.nodes.length} nodes · {report.m3_graph.edges.length} edges

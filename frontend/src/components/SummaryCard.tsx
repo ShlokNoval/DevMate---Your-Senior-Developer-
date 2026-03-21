@@ -7,9 +7,14 @@ import ReactMarkdown from "react-markdown";
 interface SummaryCardProps {
   summary: string;
   repoUrl: string;
+  showTechnicalLabels?: boolean;
 }
 
-export default function SummaryCard({ summary, repoUrl }: SummaryCardProps) {
+export default function SummaryCard({
+  summary,
+  repoUrl,
+  showTechnicalLabels = false,
+}: SummaryCardProps) {
   // Extract repo name from URL
   const repoName = repoUrl.split("/").filter(Boolean).slice(-1)[0] || "Repository";
 
@@ -33,7 +38,7 @@ export default function SummaryCard({ summary, repoUrl }: SummaryCardProps) {
                 AI Summary
               </h3>
               <span className="text-[10px] uppercase tracking-wider text-slate-400 transition-colors dark:text-white/30">
-                B3 — Intelligent Analysis
+                {showTechnicalLabels ? "B3 — Intelligent Analysis" : "Architecture Overview"}
               </span>
             </div>
           </div>

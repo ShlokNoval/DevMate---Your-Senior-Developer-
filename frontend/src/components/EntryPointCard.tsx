@@ -6,9 +6,13 @@ import type { EntryPoint } from "@/types/analysis";
 
 interface EntryPointCardProps {
   entry: EntryPoint;
+  showTechnicalLabels?: boolean;
 }
 
-export default function EntryPointCard({ entry }: EntryPointCardProps) {
+export default function EntryPointCard({
+  entry,
+  showTechnicalLabels = false,
+}: EntryPointCardProps) {
   // Parse boot_flow string into steps
   const steps = entry.boot_flow
     .split("->")
@@ -35,7 +39,7 @@ export default function EntryPointCard({ entry }: EntryPointCardProps) {
                 Entry Point
               </h3>
               <span className="text-[10px] uppercase tracking-wider text-slate-400 transition-colors dark:text-white/30">
-                M2 — Boot Sequence
+                {showTechnicalLabels ? "M2 — Boot Sequence" : "Startup Path"}
               </span>
             </div>
           </div>

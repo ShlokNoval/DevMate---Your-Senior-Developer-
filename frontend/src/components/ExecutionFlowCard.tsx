@@ -7,9 +7,13 @@ import type { B2ExecutionFlow } from "@/types/analysis";
 
 interface ExecutionFlowCardProps {
   flow?: B2ExecutionFlow;
+  showTechnicalLabels?: boolean;
 }
 
-export default function ExecutionFlowCard({ flow }: ExecutionFlowCardProps) {
+export default function ExecutionFlowCard({
+  flow,
+  showTechnicalLabels = false,
+}: ExecutionFlowCardProps) {
   const entry = flow?.entry || "Not detected";
   const stepCount = typeof flow?.step_count === "number" ? flow.step_count : 0;
   const explanation = flow?.explanation || "Execution flow unavailable.";
@@ -33,7 +37,7 @@ export default function ExecutionFlowCard({ flow }: ExecutionFlowCardProps) {
                 Execution Flow
               </h3>
               <span className="text-[10px] uppercase tracking-wider text-slate-400 transition-colors dark:text-white/30">
-                B2 — Runtime Path
+                {showTechnicalLabels ? "B2 — Runtime Path" : "Runtime Path"}
               </span>
             </div>
           </div>
