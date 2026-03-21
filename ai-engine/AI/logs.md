@@ -110,3 +110,9 @@
 	- `impact_radius.target_file`
 	- `impact_radius.direct_and_transitive_impacted_files`
 	- `impact_radius.impacted_count`
+
+## [21-March-2026 14:20] - User-Requested Graph Accuracy and Math Integrity Pass
+- User requested stronger dependency edge quality for mixed and large repos.
+- Refined deterministic import resolution and edge extraction reliability, including validation safeguards for graph consistency.
+- Added explicit audit-level integrity checks to prevent invalid node/edge relationships from passing readiness gates.
+- Verified service health, extraction output shape, and post-fix end-to-end audit success criteria.

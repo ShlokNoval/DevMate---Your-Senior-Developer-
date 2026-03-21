@@ -230,7 +230,7 @@ def clone_repo_shallow(repo_url: str) -> Path:
         if "rate limit" in lowered or "too many requests" in lowered:
             raise ApiError(429, "REPO_RATE_LIMITED", "Git provider rate limit exceeded while cloning repository.") from exc
         raise ApiError(502, "REPO_CLONE_FAILED", "Repository clone failed due to upstream git error.") from exc
-    return clone_path
+    return clone_path.resolve()
 
 
 def normalize_path(path: Path, base: Path) -> str:
@@ -1148,6 +1148,21 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
             impact_report["direct_and_transitive_impacted_files"][:20],
         )
 
+        b1_critical_details = []
+        for item in b1_critical_merged:
+            file_value = str(item.get("file", "")).strip()
+            reason_value = str(item.get("reason", "")).strip()
+            if file_value:
+                b1_critical_details.append({
+                    "file": file_value,
+                    "description": reason_value or "Identified as execution-critical by analysis.",
+                    "processing_flow": [
+                        f"Located at {file_value}",
+                        reason_value or "Critical infrastructure component",
+                        "Review before making changes to dependent modules",
+                    ],
+                })
+
         response_payload = {
             "repo_url": repo_url,
             "status": "success",
@@ -1165,6 +1180,7 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
                     ),
                 },
                 "b1_critical": b1_critical_merged,
+                "b1_critical_details": b1_critical_details,
                 "m3_graph": m3_graph,
                 "security_sentinel": security_report,
                 "evolution_tracer": evolution_report,

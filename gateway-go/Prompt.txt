@@ -1,5 +1,18 @@
-Gateway Prompt History
+Gateway Prompt History (User Intent Summary)
 Date: 21-March-2026
 
-- Placeholder initialized for tracking gateway-specific architect prompts.
-- No gateway implementation prompts recorded yet on dev.
+1) Reliability-first API behavior
+- User asked for stable analyze + stream paths under heavy repos.
+- Action direction: strengthen timeout windows, keep SSE alive, and reduce flaky upstream failures.
+
+2) Cache transparency and speed
+- User asked for faster repeated analyses with clear trust indicators.
+- Action direction: preserve hot-cache / NeonDB / fresh-engine source metadata in responses.
+
+3) Deployment portability
+- User asked for judge-machine readiness with minimal manual setup.
+- Action direction: keep Docker DNS routing (`ai-engine:8000`), permissive CORS, and health-gated startup behavior.
+
+4) Final release discipline
+- User asked for complete verification and production-style logs before release.
+- Action direction: include gateway checks in the unified V1 audit and maintain traceable log evidence.

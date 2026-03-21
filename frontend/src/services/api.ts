@@ -110,7 +110,29 @@ function normalizeAnalysisResponse(raw: unknown): AnalysisResponse {
         explanation: String(executionFlow.explanation ?? "Execution flow unavailable."),
       },
       b1_critical: criticalFiles,
-      b1_critical_details: Array.isArray(analysis.b1_critical_details) ? analysis.b1_critical_details as any[] : [],
+      b1_critical_details: (() => {
+        // Use backend-provided details if available
+        if (Array.isArray(analysis.b1_critical_details) && analysis.b1_critical_details.length > 0) {
+          return analysis.b1_critical_details as any[];
+        }
+        // Synthesize from raw b1_critical ({file, reason} objects)
+        return criticalRaw
+          .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
+          .map((item) => {
+            const file = String((item as Record<string, unknown>).file ?? "");
+            const reason = String((item as Record<string, unknown>).reason ?? "Critical infrastructure component");
+            return {
+              file,
+              description: reason,
+              processing_flow: [
+                `Located at ${file}`,
+                reason,
+                "Review before making changes to dependent modules",
+              ],
+            };
+          })
+          .filter((detail) => detail.file);
+      })(),
       m3_graph: normalizeGraph(analysis.m3_graph),
       gateway_meta: {
         source: String(gatewayMeta.source ?? "unknown"),

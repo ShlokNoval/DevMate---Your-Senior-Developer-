@@ -1,5 +1,18 @@
-Frontend Prompt History
+Frontend Prompt History (User Intent Summary)
 Date: 21-March-2026
 
-- Placeholder initialized for tracking frontend-specific architect prompts.
-- No frontend implementation prompts recorded yet on dev.
+1) Make complex output readable
+- User asked for onboarding-friendly summaries, not terminal-style dumps.
+- Action direction: prioritize clean cards, markdown rendering, and progressive disclosure.
+
+2) Improve dependency graph trust
+- User asked for better graph confidence, visuals, and interaction quality.
+- Action direction: strengthen graph view behavior (interaction, clustering controls, entry focus, and warnings visibility).
+
+3) Scorecard clarity for evaluation
+- User asked for clear module markers for judging criteria.
+- Action direction: expose technical labels with explicit module tags (`[M1]...[B3]`) via toggle mode.
+
+4) Demo fail-safe
+- User asked for reliable presentation even on unstable network.
+- Action direction: keep static demo payload path available for backend-offline UI demonstration.

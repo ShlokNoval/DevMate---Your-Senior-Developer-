@@ -98,6 +98,19 @@ frontend/
   - Landing page: hero, search input, feature cards rendered
   - Live terminal: SSE events stream with color-coded prefixes
   - Auto-redirect to results after mock analysis completes
+
+## Session 2: 2026-03-21 14:20 IST — User-Led Reliability and Demo Readiness
+
+### Requested Direction (Paraphrased)
+- Prioritize graph reliability on large repositories and remove false-negative dependency visuals.
+- Ensure UI is judge-friendly while still preserving technical scorecard clarity.
+- Add robust fallback path for unstable network/demo conditions.
+
+### Finalized Frontend Outcomes
+- Added/validated technical label mode with explicit bracketed module tags for scoring (`[M1]...[B3]`).
+- Confirmed graph behavior with interactive controls, typed node styles, and entry-centered view behavior.
+- Kept progressive-insight pattern and validation warning visibility for trust and explainability.
+- Added static demo payload support for backend-offline presentation continuity.
   - Results dashboard: B3 summary, M2 entry point, M1 folders, B1 critical badges, M3 React Flow graph
 - [x] **Zero console errors** in browser
 
