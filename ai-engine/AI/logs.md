@@ -31,3 +31,46 @@
 	- `m2_entry`: `{ "file": "", "description": "No entry point found" }`
 	- `b1_critical`: `[]`
 	- `m3_graph`: `{ "nodes": [], "edges": [] }`
+
+## [21-March-2026 11:35] - Security + Evolution + Impact Upgrade
+- Added hardening for clone and LLM paths:
+	- explicit structured API error codes/messages for clone/auth/not-found/rate-limit/upstream cases
+	- FastRouter retry/backoff + timeout
+	- in-memory circuit breaker for repeated FastRouter failures
+- Added `b2_execution_flow` output for deterministic execution flow tracing.
+- Added `security_sentinel` module:
+	- security risk score
+	- severity classification
+	- leaked architectural secrets / hotspot findings
+- Added `evolution_tracer` module:
+	- first and latest commit insights
+	- most churned files
+	- evolution summary string
+- Added `impact_radius` module:
+	- direct + transitive impacted files for a target node
+	- AI-generated developer warning sentence(s)
+- Added `POST /impact-radius` endpoint for targeted blast radius requests.
+
+## [21-March-2026 11:52] - Live Smoke Test (Analyze + Impact Radius)
+- Runtime: `uvicorn ai-engine.main:app --host 127.0.0.1 --port 8000`
+- Health check: `GET /health` => HTTP `200`
+- `POST /analyze` test repo: `https://github.com/octocat/Hello-World`
+	- HTTP status: `200`
+	- Response included: `b3_summary`, `m1_folders`, `m2_entry`, `b2_execution_flow`, `b1_critical`, `m3_graph`, `security_sentinel`, `evolution_tracer`, `impact_radius`
+- `POST /impact-radius` test repo: `https://github.com/expressjs/express` with target `lib/response.js`
+	- HTTP status: `200`
+	- Response included: `target_file`, `direct_and_transitive_impacted_files`, `impacted_count`, `developer_warning`
+- Lock gate result: ✅ both critical endpoints returned HTTP 200. Codebase lock condition satisfied.
+
+## [21-March-2026 12:20] - Infra Redis Cache Layer (Analyze Endpoint)
+- Created branch `feat/infra-redis-cache` for infrastructure performance upgrade.
+- Added Redis cache check before expensive analysis in `POST /analyze`:
+	- cache key format: `ragbuster:<repo_url>`
+	- on cache hit: return cached JSON response immediately
+	- on cache miss: execute full analysis flow
+- Added write-through caching after successful analysis response with TTL = 1 hour (`3600s`).
+- Added Redis environment controls:
+	- `REDIS_ENABLED` (default `true`)
+	- `REDIS_URL` (default `redis://localhost:6379/0`)
+	- `REDIS_TTL_SECONDS` (default `3600`)
+- Added graceful fallback behavior: if Redis package/connection is unavailable, analysis continues without cache.
