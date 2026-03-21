@@ -17,6 +17,11 @@ from fastapi import FastAPI, HTTPException
 from git import Repo
 from pydantic import BaseModel, HttpUrl
 
+try:
+    import redis  # type: ignore
+except Exception:  # pragma: no cover - graceful fallback when redis dependency is absent
+    redis = None
+
 
 TMP_ROOT = Path("./tmp_repos")
 EXCLUDED_DIRS = {
@@ -63,6 +68,70 @@ class ApiError(Exception):
 _circuit_lock = threading.Lock()
 _circuit_failures = 0
 _circuit_open_until = 0.0
+
+_redis_lock = threading.Lock()
+_redis_client: Any | None = None
+
+
+def _redis_enabled() -> bool:
+    return os.getenv("REDIS_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _redis_url() -> str:
+    return os.getenv("REDIS_URL", "redis://localhost:6379/0").strip()
+
+
+def _redis_ttl_seconds() -> int:
+    return int(os.getenv("REDIS_TTL_SECONDS", "3600"))
+
+
+def _redis_cache_key(repo_url: str) -> str:
+    return f"ragbuster:{repo_url}"
+
+
+def _get_redis_client() -> Any | None:
+    global _redis_client
+    if not _redis_enabled() or redis is None:
+        return None
+
+    with _redis_lock:
+        if _redis_client is not None:
+            return _redis_client
+        try:
+            client = redis.from_url(_redis_url(), decode_responses=True)
+            client.ping()
+            _redis_client = client
+        except Exception:
+            _redis_client = None
+        return _redis_client
+
+
+def _get_cached_analysis(repo_url: str) -> dict[str, Any] | None:
+    client = _get_redis_client()
+    if client is None:
+        return None
+
+    try:
+        raw_value = client.get(_redis_cache_key(repo_url))
+        if not raw_value:
+            return None
+        parsed = json.loads(raw_value)
+        if isinstance(parsed, dict):
+            return parsed
+    except Exception:
+        return None
+    return None
+
+
+def _set_cached_analysis(repo_url: str, payload: dict[str, Any]) -> None:
+    client = _get_redis_client()
+    if client is None:
+        return
+
+    try:
+        client.set(_redis_cache_key(repo_url), json.dumps(payload, ensure_ascii=False), ex=_redis_ttl_seconds())
+    except Exception:
+        return
 
 
 def _ai_retry_max() -> int:
@@ -635,9 +704,14 @@ def health() -> dict[str, str]:
 @app.post("/analyze", response_model=AnalyzeResponse)
 def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
     repo_path: Path | None = None
+    repo_url = str(request.repo_url)
 
     try:
-        repo_path = clone_repo_shallow(str(request.repo_url))
+        cached_response = _get_cached_analysis(repo_url)
+        if cached_response:
+            return AnalyzeResponse(**cached_response)
+
+        repo_path = clone_repo_shallow(repo_url)
 
         m1_folders = get_folder_structure(repo_path)
         m2_entry = find_entry_point(repo_path)
@@ -674,10 +748,10 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
                 "Review all impacted callers before changing return contracts."
             )
 
-        return AnalyzeResponse(
-            repo_url=str(request.repo_url),
-            status="success",
-            analysis={
+        response_payload = {
+            "repo_url": repo_url,
+            "status": "success",
+            "analysis": {
                 "b3_summary": b3_summary,
                 "m1_folders": m1_folders,
                 "m2_entry": m2_entry,
@@ -695,7 +769,10 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
                     "developer_warning": impact_warning,
                 },
             },
-        )
+        }
+
+        _set_cached_analysis(repo_url, response_payload)
+        return AnalyzeResponse(**response_payload)
 
     except ApiError as api_error:
         raise _to_http_exception(api_error) from api_error

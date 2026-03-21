@@ -61,3 +61,16 @@
 	- HTTP status: `200`
 	- Response included: `target_file`, `direct_and_transitive_impacted_files`, `impacted_count`, `developer_warning`
 - Lock gate result: ✅ both critical endpoints returned HTTP 200. Codebase lock condition satisfied.
+
+## [21-March-2026 12:20] - Infra Redis Cache Layer (Analyze Endpoint)
+- Created branch `feat/infra-redis-cache` for infrastructure performance upgrade.
+- Added Redis cache check before expensive analysis in `POST /analyze`:
+	- cache key format: `ragbuster:<repo_url>`
+	- on cache hit: return cached JSON response immediately
+	- on cache miss: execute full analysis flow
+- Added write-through caching after successful analysis response with TTL = 1 hour (`3600s`).
+- Added Redis environment controls:
+	- `REDIS_ENABLED` (default `true`)
+	- `REDIS_URL` (default `redis://localhost:6379/0`)
+	- `REDIS_TTL_SECONDS` (default `3600`)
+- Added graceful fallback behavior: if Redis package/connection is unavailable, analysis continues without cache.
