@@ -2,7 +2,7 @@
 
 AI-powered Codebase Intelligence Agent for rapid onboarding into large repositories.
 
-![Wings RAGBuster V1 Architecture](docs/architecture-v1.svg)
+![Wings RAGBuster V1 Architecture](docs/architecture.png)
 
 ## Quick Start (3 Commands)
 
