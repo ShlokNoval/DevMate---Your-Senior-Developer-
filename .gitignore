@@ -1,3 +1,6 @@
 __pycache__/
 .pytest_cache/
 *.pyc
+.env
+frontend/node_modules/
+ai-engine/tmp_repos/

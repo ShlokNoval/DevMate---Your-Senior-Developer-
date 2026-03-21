@@ -1,0 +1,117 @@
+{
+  "status": "success",
+  "data": {
+    "repo_url": "https://github.com/Pswaikar1742/Wings_RAGBuster",
+    "b3_summary": "An asynchronous microservices architecture utilizing Go for orchestration and Python for specialized AST parsing and AI reasoning. The system employs a three-tier design: a Next.js frontend for user interaction, a Go (Fiber) API gateway handling CORS, caching, and request routing, and a Python (FastAPI) AI engine for ephemeral git cloning and code analysis. Data persistence is managed through NeonDB (PostgreSQL). The architecture prioritizes token optimization by using Abstract Syntax Trees instead of raw code for LLM inference, resulting in zero-hallucination dependency mapping.",
+    "m1_folders": [
+      {
+        "path": "/gateway-go",
+        "description": "High-concurrency API gateway built with Go Fiber framework. Handles incoming HTTP requests, CORS policy, NeonDB caching layer, and orchestrates calls to the AI engine."
+      },
+      {
+        "path": "/ai-engine",
+        "description": "Core logic engine built with Python FastAPI. Responsible for ephemeral git cloning, AST parsing, structural code analysis, and LLM communication via FastRouter API."
+      },
+      {
+        "path": "/frontend",
+        "description": "Next.js 14 web application providing the user interface. Features GitHub URL input, SSE-powered live terminal, and React Flow dependency graph visualization."
+      },
+      {
+        "path": "/gateway-go/api",
+        "description": "API route handlers and middleware definitions for the Go gateway service."
+      },
+      {
+        "path": "/ai-engine/parsers",
+        "description": "Language-specific AST parsers that extract function signatures, class definitions, and import statements from source code files."
+      },
+      {
+        "path": "/ai-engine/analyzers",
+        "description": "Analysis modules that process parsed AST data to detect entry points, map dependencies, and identify critical files."
+      }
+    ],
+    "m2_entry": {
+      "file": "gateway-go/main.go",
+      "boot_flow": "1. Initialize Fiber app with CORS middleware -> 2. Connect to NeonDB (PostgreSQL) via connection pool -> 3. Register API route handlers (/api/analyze) -> 4. Start background SSE event broadcaster -> 5. Open HTTP server on Port 8080"
+    },
+    "b1_critical": [
+      "/ai-engine/main.py",
+      "/gateway-go/api/handlers.go",
+      "/gateway-go/main.go",
+      "/ai-engine/parsers/ast_parser.py",
+      "/ai-engine/analyzers/dependency_mapper.py"
+    ],
+    "b1_critical_details": [
+      {
+        "file": "/ai-engine/main.py",
+        "description": "Orchestrates the FastAPI server and manages the asynchronous job queue for incoming repo analysis requests.",
+        "processing_flow": [
+          "1. Receive Webhook/HTTP POST on analyzing endpoint",
+          "2. Validate payload signatures and git credentials",
+          "3. Enqueue analysis job to internal Redis broker",
+          "4. Spin up isolated worker process for code extraction"
+        ]
+      },
+      {
+        "file": "/gateway-go/api/handlers.go",
+        "description": "Exposes frontend facing REST endpoints and manages SSE connections.",
+        "processing_flow": [
+          "1. Accept application/json payloads from frontend",
+          "2. Authenticate and rate-limit the client IP",
+          "3. Initialize Server-Sent-Events (SSE) stream pipe",
+          "4. Dispatch request to Python AST Engine"
+        ]
+      },
+      {
+        "file": "/gateway-go/main.go",
+        "description": "The primary entry point that boots the fiber engine, mounts middleware, and primes database connections.",
+        "processing_flow": [
+          "1. Load generic configuration and ENV variables",
+          "2. Spin up caching layers",
+          "3. Bind HTTP server to 0.0.0.0:8080"
+        ]
+      },
+      {
+        "file": "/ai-engine/parsers/ast_parser.py",
+        "description": "Critical text parser that circumvents token limits by stripping unnecessary codebase weight and returning pure functional AST logic.",
+        "processing_flow": [
+          "1. Traverse .py / .js / .go files physically on disk",
+          "2. Convert syntax into Abstract Syntax Trees in memory",
+          "3. Strip out comments, dead code, and standard imports",
+          "4. Serialize the strict logic blocks into intermediate JSON"
+        ]
+      },
+      {
+        "file": "/ai-engine/analyzers/dependency_mapper.py",
+        "description": "Reads the AST JSON and uses specialized heuristics to detect topological relations across files.",
+        "processing_flow": [
+          "1. Scan AST nodes for import statements and dynamic requires",
+          "2. Filter out internal system libs (e.g. 'os', 'path')",
+          "3. Construct a raw directed acyclic graph (DAG)",
+          "4. Pass DAG constraints to LLM for intelligent node labeling"
+        ]
+      }
+    ],
+    "m3_graph": {
+      "nodes": [
+        { "id": "1", "type": "default", "data": { "label": "main.go" }, "position": { "x": 250, "y": 0 } },
+        { "id": "2", "type": "default", "data": { "label": "handlers.go" }, "position": { "x": 100, "y": 120 } },
+        { "id": "3", "type": "default", "data": { "label": "db.go" }, "position": { "x": 400, "y": 120 } },
+        { "id": "4", "type": "default", "data": { "label": "main.py" }, "position": { "x": 250, "y": 250 } },
+        { "id": "5", "type": "default", "data": { "label": "ast_parser.py" }, "position": { "x": 80, "y": 380 } },
+        { "id": "6", "type": "default", "data": { "label": "dependency_mapper.py" }, "position": { "x": 420, "y": 380 } },
+        { "id": "7", "type": "default", "data": { "label": "llm_client.py" }, "position": { "x": 250, "y": 500 } },
+        { "id": "8", "type": "default", "data": { "label": "user.model.js" }, "position": { "x": 600, "y": 250 } }
+      ],
+      "edges": [
+        { "id": "e1-2", "source": "1", "target": "2", "label": "imports", "animated": true },
+        { "id": "e1-3", "source": "1", "target": "3", "label": "imports", "animated": true },
+        { "id": "e2-4", "source": "2", "target": "4", "label": "HTTP call", "animated": true },
+        { "id": "e4-5", "source": "4", "target": "5", "label": "imports", "animated": true },
+        { "id": "e4-6", "source": "4", "target": "6", "label": "imports", "animated": true },
+        { "id": "e5-7", "source": "5", "target": "7", "label": "imports", "animated": false },
+        { "id": "e6-7", "source": "6", "target": "7", "label": "imports", "animated": false },
+        { "id": "e6-8", "source": "6", "target": "8", "label": "analyzes", "animated": true }
+      ]
+    }
+  }
+}
