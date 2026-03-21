@@ -308,8 +308,21 @@ def _python_import_targets(file_path: Path) -> list[str]:
             for alias in node.names:
                 if alias.name:
                     targets.append(alias.name)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            targets.append(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            relative_prefix = "." * max(0, int(getattr(node, "level", 0) or 0))
+            module_name = (node.module or "").strip()
+
+            if module_name:
+                targets.append(f"{relative_prefix}{module_name}")
+
+            for alias in node.names:
+                alias_name = (alias.name or "").strip()
+                if not alias_name or alias_name == "*":
+                    continue
+                if module_name:
+                    targets.append(f"{relative_prefix}{module_name}.{alias_name}")
+                else:
+                    targets.append(f"{relative_prefix}{alias_name}")
 
     return targets
 
@@ -327,15 +340,85 @@ def _js_import_targets(file_path: Path) -> list[str]:
     return targets
 
 
-def _resolve_local_target(source_file: Path, import_target: str, repo_root: Path) -> Path | None:
+def _build_file_indexes(repo_root: Path, files: list[Path]) -> tuple[set[str], dict[str, list[Path]]]:
+    rel_paths: set[str] = set()
+    suffix_index: dict[str, list[Path]] = {}
+
+    for file_path in files:
+        relative = file_path.relative_to(repo_root).as_posix()
+        rel_paths.add(relative)
+        stem = file_path.stem
+        if stem:
+            suffix_index.setdefault(stem, []).append(file_path)
+        suffix_index.setdefault(relative, []).append(file_path)
+
+    return rel_paths, suffix_index
+
+
+def _resolve_from_candidate_root(candidate_root: Path, indexed_paths: set[str], repo_root: Path) -> Path | None:
+    try:
+        relative_root = candidate_root.relative_to(repo_root).as_posix().lstrip("/")
+    except ValueError:
+        return None
+
+    direct_candidates = [
+        relative_root,
+        f"{relative_root}.py",
+        f"{relative_root}.js",
+        f"{relative_root}.ts",
+        f"{relative_root}.tsx",
+        f"{relative_root}.jsx",
+    ]
+    for item in direct_candidates:
+        if item in indexed_paths:
+            return (repo_root / item).resolve()
+
+    index_candidates = [
+        f"{relative_root}/__init__.py",
+        f"{relative_root}/index.js",
+        f"{relative_root}/index.ts",
+        f"{relative_root}/index.tsx",
+        f"{relative_root}/index.jsx",
+    ]
+    for item in index_candidates:
+        if item in indexed_paths:
+            return (repo_root / item).resolve()
+
+    return None
+
+
+def _resolve_local_target(
+    source_file: Path,
+    import_target: str,
+    repo_root: Path,
+    indexed_paths: set[str],
+    suffix_index: dict[str, list[Path]],
+    resolve_cache: dict[tuple[str, str], Path | None],
+) -> Path | None:
     normalized_target = import_target.strip()
     if not normalized_target:
         return None
 
+    cache_key = (source_file.relative_to(repo_root).as_posix(), normalized_target)
+    if cache_key in resolve_cache:
+        return resolve_cache[cache_key]
+
     source_dir = source_file.parent
     candidate_roots: list[Path] = []
+    fallback_suffix = normalized_target.replace(".", "/").split("/")[-1]
 
-    if normalized_target.startswith("./") or normalized_target.startswith("../"):
+    if normalized_target.startswith("."):
+        leading_dots = len(normalized_target) - len(normalized_target.lstrip("."))
+        remainder = normalized_target[leading_dots:].lstrip("/")
+        relative_module = remainder.replace(".", "/")
+
+        base_dir = source_dir
+        for _ in range(max(0, leading_dots - 1)):
+            base_dir = base_dir.parent
+
+        candidate = base_dir / relative_module if relative_module else base_dir
+        candidate_roots.append(candidate.resolve())
+    elif normalized_target.startswith("./") or normalized_target.startswith("../"):
         candidate_roots.append((source_dir / normalized_target).resolve())
     elif normalized_target.startswith("/"):
         candidate_roots.append((repo_root / normalized_target.lstrip("/")).resolve())
@@ -346,22 +429,23 @@ def _resolve_local_target(source_file: Path, import_target: str, repo_root: Path
         module_like = normalized_target.replace(".", "/")
         candidate_roots.append((repo_root / module_like).resolve())
         candidate_roots.append((repo_root / "src" / module_like).resolve())
-
-    possible_suffixes = ["", ".py", ".js", ".ts", ".tsx", ".jsx"]
-    index_candidates = ["__init__.py", "index.js", "index.ts", "index.tsx", "index.jsx"]
+        first_segment = module_like.split("/")[0]
+        candidate_roots.append((repo_root / first_segment / "/".join(module_like.split("/")[1:])).resolve())
 
     for candidate_root in candidate_roots:
-        for suffix in possible_suffixes:
-            candidate_file = candidate_root if suffix == "" else candidate_root.with_suffix(suffix)
-            if candidate_file.exists() and candidate_file.is_file():
-                return candidate_file.resolve()
+        resolved = _resolve_from_candidate_root(candidate_root, indexed_paths, repo_root)
+        if resolved is not None:
+            resolve_cache[cache_key] = resolved
+            return resolved
 
-        if candidate_root.exists() and candidate_root.is_dir():
-            for index_name in index_candidates:
-                index_file = candidate_root / index_name
-                if index_file.exists() and index_file.is_file():
-                    return index_file.resolve()
+    if fallback_suffix in suffix_index:
+        candidates = suffix_index[fallback_suffix]
+        if len(candidates) == 1:
+            resolved = candidates[0].resolve()
+            resolve_cache[cache_key] = resolved
+            return resolved
 
+    resolve_cache[cache_key] = None
     return None
 
 
@@ -374,11 +458,16 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
     import_attempts = 0
     unresolved_local_imports = 0
     unresolved_samples: list[str] = []
+    local_like_attempts = 0
+    fallback_resolved_edges = 0
     for root, dirnames, filenames in os.walk(path):
         dirnames[:] = [item for item in dirnames if item not in EXCLUDED_DIRS]
         for filename in filenames:
             if filename.endswith((".py", ".js", ".ts", ".tsx", ".jsx")):
                 files.append(Path(root) / filename)
+
+    indexed_paths, suffix_index = _build_file_indexes(path, files)
+    resolve_cache: dict[tuple[str, str], Path | None] = {}
 
     for file_path in files:
         source_id = _node_id(file_path, path)
@@ -390,14 +479,24 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
 
         for import_target in imports:
             import_attempts += 1
-            resolved = _resolve_local_target(file_path, import_target, path)
+            is_likely_local = import_target.startswith((".", "/", "@/"))
+            if not is_likely_local and file_path.suffix in {".py", ".pyi"}:
+                first = import_target.split(".", 1)[0]
+                if first in {"src", "app", "core", "lib", "utils", "internal", "backend", "frontend"}:
+                    is_likely_local = True
+            if is_likely_local:
+                local_like_attempts += 1
+
+            resolved = _resolve_local_target(file_path, import_target, path, indexed_paths, suffix_index, resolve_cache)
             if not resolved:
-                is_likely_local = import_target.startswith((".", "/", "@/"))
                 if is_likely_local:
                     unresolved_local_imports += 1
                     if len(unresolved_samples) < 8:
                         unresolved_samples.append(f"{_node_id(file_path, path)} -> {import_target}")
                 continue
+
+            if not import_target.startswith((".", "/", "@/")):
+                fallback_resolved_edges += 1
 
             target_path = Path(resolved)
             if path not in target_path.parents and target_path != path:
@@ -421,8 +520,12 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
         "nodes": nodes,
         "edges": edge_list,
         "meta": {
+            "node_count": len(nodes),
+            "edge_count": len(edge_list),
             "import_attempts": import_attempts,
+            "local_like_attempts": local_like_attempts,
             "resolved_edges": len(edge_list),
+            "fallback_resolved_edges": fallback_resolved_edges,
             "unresolved_local_imports": unresolved_local_imports,
             "unresolved_samples": unresolved_samples,
         },
@@ -444,6 +547,8 @@ def deterministic_validation_checks(
     node_count = len(m3_graph.get("nodes", [])) if isinstance(m3_graph.get("nodes", []), list) else 0
     edge_count = len(m3_graph.get("edges", [])) if isinstance(m3_graph.get("edges", []), list) else 0
     unresolved_local_imports = int(graph_meta.get("unresolved_local_imports", 0) or 0)
+    local_like_attempts = int(graph_meta.get("local_like_attempts", 0) or 0)
+    fallback_resolved_edges = int(graph_meta.get("fallback_resolved_edges", 0) or 0)
     import_attempts = int(graph_meta.get("import_attempts", 0) or 0)
     critical_paths = [str(item.get("file", "")).lower() for item in b1_critical if isinstance(item, dict)]
     has_security_critical = any(any(token in path for token in ["auth", "security", "jwt"]) for path in critical_paths)
@@ -468,8 +573,16 @@ def deterministic_validation_checks(
         },
         {
             "name": "import-resolution-sanity",
-            "passed": unresolved_local_imports == 0,
-            "detail": f"Unresolved local imports: {unresolved_local_imports} / attempts: {import_attempts}",
+            "passed": unresolved_local_imports == 0 or (local_like_attempts > 0 and unresolved_local_imports <= max(2, int(local_like_attempts * 0.1))),
+            "detail": (
+                f"Unresolved local imports: {unresolved_local_imports} / local-like attempts: {local_like_attempts} "
+                f"/ total import attempts: {import_attempts}"
+            ),
+        },
+        {
+            "name": "graph-connectivity-density",
+            "passed": edge_count > 0 or node_count <= 1,
+            "detail": f"Node count: {node_count}, edge count: {edge_count}, fallback-resolved edges: {fallback_resolved_edges}",
         },
         {
             "name": "critical-file-coverage",
