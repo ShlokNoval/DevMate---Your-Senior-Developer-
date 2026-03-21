@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactFlow, {
   MarkerType,
   Background,
   Controls,
   MiniMap,
+  type ReactFlowInstance,
   type Node,
   type Edge,
   type NodeTypes,
@@ -20,17 +21,22 @@ import type { DependencyGraph } from "@/types/analysis";
 interface DependencyGraphViewProps {
   graph: DependencyGraph;
   criticalFiles?: string[];
+  entryFile?: string;
+  blastTargets?: string[];
+  blastPulseNonce?: number;
   onFileClick?: (file: string) => void;
 }
 
 const CustomNode = React.memo(
-  ({ data }: { data: { label: string; isCritical?: boolean } }) => {
+  ({ data }: { data: { label: string; isCritical?: boolean; isEntry?: boolean; isBlast?: boolean } }) => {
     return (
       <div
         title={data.label}
         className={`relative rounded-lg border px-4 py-2.5 text-sm font-mono shadow-lg transition-all hover:scale-105 whitespace-nowrap ${
           data.isCritical
             ? "border-red-500/20 bg-red-50 text-red-600 shadow-red-500/10 cursor-pointer hover:shadow-red-500/30 dark:border-red-500/50 dark:bg-red-950/50 dark:text-red-300 dark:shadow-red-500/20"
+            : data.isEntry
+              ? "border-blue-500/30 bg-blue-50 text-blue-700 shadow-blue-500/15 dark:border-blue-400/50 dark:bg-blue-950/40 dark:text-blue-200"
             : "border-slate-200 bg-white text-slate-700 shadow-slate-200/50 dark:border-blue-500/30 dark:bg-[#0f1629] dark:text-blue-200 dark:shadow-blue-500/10"
         }`}
       >
@@ -42,8 +48,22 @@ const CustomNode = React.memo(
               <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
             </span>
           )}
+          {data.isEntry && !data.isCritical && (
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-blue-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
+            </span>
+          )}
+          {data.isBlast && (
+            <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1 text-[9px] uppercase tracking-wide text-amber-500">
+              blast
+            </span>
+          )}
           <span className="truncate">{data.label}</span>
         </div>
+        {data.isBlast && (
+          <span className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-amber-400/60 animate-pulse" />
+        )}
         <Handle type="source" position={Position.Bottom} className="!bg-cyan-400 !border-none !w-2 !h-2" />
       </div>
     );
@@ -62,10 +82,16 @@ function moduleFromLabel(label: string): string {
   return first || "root";
 }
 
-export default function DependencyGraphView({ graph, criticalFiles = [], onFileClick }: DependencyGraphViewProps) {
+function normalizeLabel(value: string): string {
+  return String(value || "").replace(/^\//, "").toLowerCase();
+}
+
+export default function DependencyGraphView({ graph, criticalFiles = [], entryFile = "", blastTargets = [], blastPulseNonce = 0, onFileClick }: DependencyGraphViewProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
   const [collapsedModules, setCollapsedModules] = useState<Set<string>>(new Set());
+  const [flowInstance, setFlowInstance] = useState<ReactFlowInstance | null>(null);
+  const centeredKeyRef = useRef<string>("");
 
   const modules = useMemo(() => {
     const values = new Set<string>();
@@ -86,6 +112,12 @@ export default function DependencyGraphView({ graph, criticalFiles = [], onFileC
       return next;
     });
   }, []);
+
+  const entryNormalized = normalizeLabel(entryFile);
+  const blastSet = useMemo(
+    () => new Set(blastTargets.map((item) => normalizeLabel(item))),
+    [blastTargets]
+  );
 
   const displayGraph = useMemo(() => {
     const nodeById = new Map(graph.nodes.map((node) => [String(node.id), node]));
@@ -112,9 +144,12 @@ export default function DependencyGraphView({ graph, criticalFiles = [], onFileC
           data: {
             label: `${moduleName}/ (collapsed)`,
             isCritical: criticalFiles.some((item) => item.toLowerCase().includes(moduleName.toLowerCase())),
+            isEntry: false,
+            isBlast: false,
           },
         });
       } else {
+        const normalizedLabel = normalizeLabel(node.data.label);
         displayNodeMap.set(displayId, {
           id: String(node.id),
           type: "default",
@@ -124,6 +159,8 @@ export default function DependencyGraphView({ graph, criticalFiles = [], onFileC
             isCritical: criticalFiles.some((item) =>
               item.toLowerCase().includes(String(node.data.label).toLowerCase())
             ),
+            isEntry: !!entryNormalized && (normalizedLabel === entryNormalized || normalizedLabel.endsWith(entryNormalized)),
+            isBlast: blastSet.has(normalizedLabel) || Array.from(blastSet).some((target) => normalizedLabel.endsWith(target)),
           },
         });
       }
@@ -182,7 +219,24 @@ export default function DependencyGraphView({ graph, criticalFiles = [], onFileC
     }));
 
     return { nodes: laidOutNodes, edges: laidOutEdges };
-  }, [collapsedModules, criticalFiles, graph.edges, graph.nodes]);
+  }, [blastSet, collapsedModules, criticalFiles, entryNormalized, graph.edges, graph.nodes]);
+
+  useEffect(() => {
+    if (!flowInstance) return;
+    const entryNode = displayGraph.nodes.find((node) => node.data?.isEntry && !String(node.id).startsWith("cluster:"));
+    if (!entryNode) return;
+
+    const centerKey = `${entryFile}:${displayGraph.nodes.length}:${blastPulseNonce}`;
+    if (centeredKeyRef.current === centerKey) {
+      return;
+    }
+
+    centeredKeyRef.current = centerKey;
+    flowInstance.setCenter(entryNode.position.x + 100, entryNode.position.y + 30, {
+      zoom: 1.1,
+      duration: 600,
+    });
+  }, [blastPulseNonce, displayGraph.nodes, entryFile, flowInstance]);
 
   const decoratedEdges = useMemo(
     () =>
@@ -247,6 +301,7 @@ export default function DependencyGraphView({ graph, criticalFiles = [], onFileC
         nodes={displayGraph.nodes}
         edges={decoratedEdges}
         onNodeClick={onNodeClick}
+        onInit={setFlowInstance}
         nodeTypes={nodeTypes}
         nodesDraggable={true}
         fitView

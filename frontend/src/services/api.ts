@@ -10,6 +10,7 @@
 import axios from "axios";
 import type { AnalysisResponse } from "@/types/analysis";
 import mockReport from "@/data/mock_report.json";
+import staticDemo from "@/data/static_demo.json";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
@@ -129,6 +130,17 @@ function normalizeAnalysisResponse(raw: unknown): AnalysisResponse {
           .filter((item): item is string => typeof item === "string")
           .slice(0, 10),
       },
+      impact_radius: (analysis.impact_radius && typeof analysis.impact_radius === "object")
+        ? {
+            target_file: String((analysis.impact_radius as Record<string, unknown>).target_file ?? ""),
+            direct_and_transitive_impacted_files: Array.isArray((analysis.impact_radius as Record<string, unknown>).direct_and_transitive_impacted_files)
+              ? ((analysis.impact_radius as Record<string, unknown>).direct_and_transitive_impacted_files as unknown[])
+                  .filter((item): item is string => typeof item === "string")
+              : [],
+            impacted_count: Number((analysis.impact_radius as Record<string, unknown>).impacted_count ?? 0),
+            developer_warning: String((analysis.impact_radius as Record<string, unknown>).developer_warning ?? ""),
+          }
+        : undefined,
     },
   };
 }
@@ -171,7 +183,7 @@ export async function analyzeRepository(
   if (USE_MOCK) {
     // Simulate network delay for realistic UX testing
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    return mockReport as AnalysisResponse;
+    return (staticDemo as AnalysisResponse) ?? (mockReport as AnalysisResponse);
   }
 
   const response = await axios.get<unknown>(
@@ -327,7 +339,7 @@ function createMockStream(
       await new Promise<void>((resolve) => {
         timeoutId = setTimeout(resolve, 500);
       });
-      onComplete(mockReport as AnalysisResponse);
+      onComplete((staticDemo as AnalysisResponse) ?? (mockReport as AnalysisResponse));
     }
   };
 

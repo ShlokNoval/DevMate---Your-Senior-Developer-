@@ -1,0 +1,55 @@
+{
+  "status": "success",
+  "data": {
+    "repo_url": "https://github.com/Pswaikar1742/Wings_RAGBuster",
+    "b3_summary": "Offline demo payload for pitch fallback. Shows architecture, flow, and graph without backend dependency.",
+    "m1_folders": [
+      { "path": "/frontend", "description": "Frontend/UI layer" },
+      { "path": "/gateway-go", "description": "Gateway orchestration layer" },
+      { "path": "/ai-engine", "description": "AI engine deterministic analyzer" }
+    ],
+    "m2_entry": {
+      "file": "/gateway-go/main.go",
+      "boot_flow": "Load env -> setup cache/db -> register routes -> start server"
+    },
+    "b2_execution_flow": {
+      "entry": "/gateway-go/main.go",
+      "step_count": 4,
+      "explanation": "Entry file: **/gateway-go/main.go**\n\nExecution chain: **Request → Route → Service → Database**."
+    },
+    "b1_critical": [
+      "/gateway-go/main.go",
+      "/ai-engine/main.py",
+      "/frontend/src/services/api.ts"
+    ],
+    "m3_graph": {
+      "nodes": [
+        { "id": "gateway-go/main.go", "type": "default", "data": { "label": "gateway-go/main.go" }, "position": { "x": 0, "y": 0 } },
+        { "id": "ai-engine/main.py", "type": "default", "data": { "label": "ai-engine/main.py" }, "position": { "x": 240, "y": 120 } },
+        { "id": "frontend/src/services/api.ts", "type": "default", "data": { "label": "frontend/src/services/api.ts" }, "position": { "x": 480, "y": 240 } }
+      ],
+      "edges": [
+        { "id": "e1", "source": "frontend/src/services/api.ts", "target": "gateway-go/main.go", "label": "http", "animated": false },
+        { "id": "e2", "source": "gateway-go/main.go", "target": "ai-engine/main.py", "label": "calls", "animated": true }
+      ]
+    },
+    "gateway_meta": {
+      "source": "static-demo",
+      "cache_hit": true,
+      "generated_at": "2026-03-21T00:00:00Z"
+    },
+    "deterministic_validation": {
+      "score": 90,
+      "checks": [
+        { "name": "entry-point-detected", "passed": true, "detail": "Entry file detected" }
+      ],
+      "warnings": []
+    },
+    "impact_radius": {
+      "target_file": "/gateway-go/main.go",
+      "direct_and_transitive_impacted_files": ["/ai-engine/main.py"],
+      "impacted_count": 1,
+      "developer_warning": "Gateway contract changes may affect downstream services."
+    }
+  }
+}

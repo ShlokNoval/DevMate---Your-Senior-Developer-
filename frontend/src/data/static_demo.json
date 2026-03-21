@@ -1,0 +1,56 @@
+{
+  "status": "success",
+  "data": {
+    "repo_url": "https://github.com/Pswaikar1742/Wings_RAGBuster",
+    "b3_summary": "Wings RAGBuster uses a three-service architecture with a Next.js frontend, a Go gateway, and a Python AI engine. The gateway handles request orchestration, cache tiering, and metadata provenance while the AI engine performs deterministic repository analysis and AI-enriched summaries. The system is optimized for fast onboarding into unfamiliar codebases through M1/M2/M3 outputs and validation guardrails.",
+    "m1_folders": [
+      { "path": "/frontend", "description": "Frontend/UI layer containing presentation and interaction logic." },
+      { "path": "/gateway-go", "description": "Backend/service layer for APIs, business logic, and integrations." },
+      { "path": "/ai-engine", "description": "Primary application source code." }
+    ],
+    "m2_entry": {
+      "file": "/gateway-go/main.go",
+      "boot_flow": "Load env -> initialize DB/cache clients -> register routes -> listen on port"
+    },
+    "b2_execution_flow": {
+      "entry": "/gateway-go/main.go",
+      "step_count": 6,
+      "explanation": "Entry file: **/gateway-go/main.go**\n\nExecution chain: **Request → Route → Service → Database**\n\nDeterministic graph coverage: **12 nodes / 16 edges**."
+    },
+    "b1_critical": [
+      "/gateway-go/main.go",
+      "/ai-engine/main.py",
+      "/frontend/src/app/results/page.tsx"
+    ],
+    "m3_graph": {
+      "nodes": [
+        { "id": "gateway-go/main.go", "type": "default", "data": { "label": "gateway-go/main.go" }, "position": { "x": 0, "y": 0 } },
+        { "id": "ai-engine/main.py", "type": "default", "data": { "label": "ai-engine/main.py" }, "position": { "x": 200, "y": 100 } },
+        { "id": "frontend/src/services/api.ts", "type": "default", "data": { "label": "frontend/src/services/api.ts" }, "position": { "x": 420, "y": 200 } }
+      ],
+      "edges": [
+        { "id": "e1", "source": "gateway-go/main.go", "target": "ai-engine/main.py", "label": "calls", "animated": true },
+        { "id": "e2", "source": "frontend/src/services/api.ts", "target": "gateway-go/main.go", "label": "http", "animated": false }
+      ]
+    },
+    "gateway_meta": {
+      "source": "static-demo",
+      "cache_hit": true,
+      "generated_at": "2026-03-21T00:00:00Z"
+    },
+    "deterministic_validation": {
+      "score": 91,
+      "checks": [
+        { "name": "entry-point-detected", "passed": true, "detail": "Entry file identified" },
+        { "name": "dependency-edges-present", "passed": true, "detail": "Dependency graph has connected edges" }
+      ],
+      "warnings": []
+    },
+    "impact_radius": {
+      "target_file": "/gateway-go/main.go",
+      "direct_and_transitive_impacted_files": ["/ai-engine/main.py", "/frontend/src/services/api.ts"],
+      "impacted_count": 2,
+      "developer_warning": "Changing gateway contracts can impact downstream UI and AI orchestration flows."
+    }
+  }
+}
