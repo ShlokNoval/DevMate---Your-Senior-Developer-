@@ -3,6 +3,7 @@
 import { Folder, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import type { FolderInfo } from "@/types/analysis";
+import { soundEngine } from "@/utils/sounds";
 
 interface ArchitectureTreeProps {
   folders: FolderInfo[];
@@ -29,7 +30,7 @@ export default function ArchitectureTree({
       <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 mb-4 transition-colors dark:text-white/40">
         <Folder className="h-4 w-4" />
         Folder Structure
-        <span className="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-600 transition-colors dark:bg-blue-500/10 dark:text-blue-400">
+        <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-600 transition-colors dark:bg-amber-500/10 dark:text-amber-400">
           {showTechnicalLabels ? "M1" : "Included"}
         </span>
       </h3>
@@ -52,7 +53,7 @@ export default function ArchitectureTree({
               <div className="flex items-start gap-2.5">
                 <Folder
                   className={`mt-0.5 h-4 w-4 shrink-0 ${
-                    critical ? "text-red-400" : "text-blue-400"
+                    critical ? "text-red-400" : "text-amber-400"
                   }`}
                 />
                 <div className="min-w-0 flex-1">
@@ -95,6 +96,7 @@ export default function ArchitectureTree({
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.05 }}
                 onClick={() => onFileClick?.(file)}
+                onMouseEnter={() => soundEngine.playTick()}
                 className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-mono transition-all ${
                   onFileClick ? "cursor-pointer hover:bg-red-100 hover:scale-[1.01] dark:hover:bg-red-900/30" : ""
                 } border-red-500/20 bg-red-50 text-red-600 dark:border-red-500/10 dark:bg-red-950/10 dark:text-red-300`}

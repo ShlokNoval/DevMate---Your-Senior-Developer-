@@ -18,8 +18,10 @@ import GitHubInput from "@/components/GitHubInput";
 import LiveTerminal from "@/components/LiveTerminal";
 import ParticleNetwork from "@/components/ParticleNetwork";
 import FloatingCode from "@/components/FloatingCode";
+import TronGithubBg from "@/components/TronGithubBg";
 import { useAnalysis } from "@/hooks/useAnalysis";
 import { useEffect } from "react";
+import { soundEngine } from "@/utils/sounds";
 
 const features = [
   {
@@ -27,40 +29,40 @@ const features = [
     label: "Folder Analysis",
     code: "M1",
     desc: "Understand every directory's purpose in plain English",
-    color: "text-blue-400",
-    borderColor: "border-blue-500/20",
-    bgColor: "from-blue-500/10 to-blue-600/5",
-    iconBg: "bg-blue-500/10",
+    color: "text-red-400",
+    borderColor: "border-red-500/20",
+    bgColor: "from-red-500/10 to-red-600/5",
+    iconBg: "bg-red-500/10",
   },
   {
     icon: Zap,
     label: "Entry Detection",
     code: "M2",
     desc: "Auto-detect application boot sequence and startup flow",
-    color: "text-emerald-400",
-    borderColor: "border-emerald-500/20",
-    bgColor: "from-emerald-500/10 to-emerald-600/5",
-    iconBg: "bg-emerald-500/10",
+    color: "text-orange-400",
+    borderColor: "border-orange-500/20",
+    bgColor: "from-orange-500/10 to-orange-600/5",
+    iconBg: "bg-orange-500/10",
   },
   {
     icon: Network,
     label: "Dependency Map",
     code: "M3",
     desc: "Interactive node graph showing how files connect",
-    color: "text-cyan-400",
-    borderColor: "border-cyan-500/20",
-    bgColor: "from-cyan-500/10 to-cyan-600/5",
-    iconBg: "bg-cyan-500/10",
+    color: "text-rose-400",
+    borderColor: "border-rose-500/20",
+    bgColor: "from-rose-500/10 to-rose-600/5",
+    iconBg: "bg-rose-500/10",
   },
   {
     icon: Shield,
     label: "Critical Files",
     code: "B1",
     desc: "Flag mission-critical code like auth, DB, and configs",
-    color: "text-rose-400",
-    borderColor: "border-rose-500/20",
-    bgColor: "from-rose-500/10 to-rose-600/5",
-    iconBg: "bg-rose-500/10",
+    color: "text-pink-400",
+    borderColor: "border-pink-500/20",
+    bgColor: "from-pink-500/10 to-pink-600/5",
+    iconBg: "bg-pink-500/10",
   },
   {
     icon: GitBranch,
@@ -77,10 +79,10 @@ const features = [
     label: "AI Summary",
     code: "B3",
     desc: "LLM-powered overview of tech stack and architecture",
-    color: "text-violet-400",
-    borderColor: "border-violet-500/20",
-    bgColor: "from-violet-500/10 to-violet-600/5",
-    iconBg: "bg-violet-500/10",
+    color: "text-fuchsia-400",
+    borderColor: "border-fuchsia-500/20",
+    bgColor: "from-fuchsia-500/10 to-fuchsia-600/5",
+    iconBg: "bg-fuchsia-500/10",
   },
 ];
 
@@ -98,6 +100,7 @@ export default function HomePage() {
   useEffect(() => {
     if (phase === "complete" && report) {
       sessionStorage.setItem("analysisReport", JSON.stringify(report));
+      soundEngine.playChime();
       const timeout = setTimeout(() => {
         router.push("/results");
       }, 800);
@@ -108,22 +111,13 @@ export default function HomePage() {
   return (
     <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
       {/* ── Dynamic background layers ── */}
-      <div className="absolute inset-0 bg-slate-50 transition-colors duration-300 dark:bg-[#050510]" />
+      <div className="absolute inset-0 bg-slate-50 transition-colors duration-300 dark:bg-[#030000]" />
 
       {/* Particle network — interactive canvas */}
       <ParticleNetwork className="z-0 opacity-60 dark:opacity-100" particleCount={90} connectionDistance={140} mouseRadius={180} />
 
-      {/* Premium Aurora Background */}
-      <div className="absolute top-0 inset-x-0 h-[800px] overflow-hidden pointer-events-none z-0">
-        <div className="absolute -top-[20%] -left-[10%] w-[60%] h-[70%] rounded-full bg-gradient-to-br from-indigo-400/30 to-fuchsia-400/30 dark:from-indigo-600/20 dark:to-purple-900/40 blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
-        <div className="absolute top-[10%] right-[10%] w-[50%] h-[60%] rounded-full bg-gradient-to-bl from-cyan-300/30 to-blue-400/30 dark:from-cyan-500/20 dark:to-blue-600/20 blur-[100px] mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[10000ms] delay-1000" />
-      </div>
-
-      {/* Floating code snippets */}
-      <FloatingCode className="z-[1]" />
-
-      {/* Grid pattern */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-40 pointer-events-none z-[1]" />
+      {/* Tron GitHub Background */}
+      <TronGithubBg />
 
       {/* ── Main Content ── */}
       <div className="relative z-10 mx-auto max-w-5xl px-6 pt-32 pb-20">
@@ -134,11 +128,11 @@ export default function HomePage() {
           transition={{ duration: 0.5 }}
           className="flex justify-center mb-8"
         >
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-cyan-500/20 bg-cyan-500/5 pl-3 pr-4 py-1.5 backdrop-blur-sm">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-400/10">
-              <Sparkles className="h-3 w-3 text-cyan-400" />
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-red-500/20 bg-red-500/5 pl-3 pr-4 py-1.5 backdrop-blur-sm">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-400/10">
+              <Sparkles className="h-3 w-3 text-red-500 dark:text-red-400" />
             </span>
-            <span className="text-xs font-medium text-cyan-600 tracking-wide dark:text-cyan-300/90">
+            <span className="text-xs font-medium text-red-700 tracking-wide dark:text-red-300/90">
               Your senior developer
             </span>
           </div>
@@ -155,11 +149,11 @@ export default function HomePage() {
             <span className="text-slate-900 transition-colors dark:text-white">Understand any</span>
             <br />
             <span className="relative inline-block mt-2">
-              <span className="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 dark:from-blue-400 dark:via-cyan-300 dark:to-blue-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 dark:from-red-500 dark:via-rose-400 dark:to-amber-400 bg-clip-text text-transparent">
                 codebase instantly
               </span>
               {/* Underline glow */}
-              <span className="absolute -bottom-2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-blue-500/40 dark:via-cyan-400/50 to-transparent" />
+              <span className="absolute -bottom-2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-500/40 dark:via-red-400/50 to-transparent" />
             </span>
           </h1>
         </motion.div>
@@ -172,7 +166,7 @@ export default function HomePage() {
           className="text-center text-base sm:text-lg text-slate-500 max-w-xl mx-auto mb-10 leading-relaxed transition-colors dark:text-white/35"
         >
           Paste a GitHub URL. Our AI clones, parses ASTs, and maps every dependency — revealing architecture in{" "}
-          <span className="text-cyan-600 font-medium dark:text-cyan-400/70">under 60 seconds</span>.
+          <span className="text-red-600 font-medium dark:text-red-400/70">under 60 seconds</span>.
         </motion.p>
 
         {/* Stats bar */}
@@ -249,7 +243,7 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 + index * 0.08 }}
-                className={`group relative rounded-2xl border ${feature.borderColor} bg-white/40 dark:bg-black/20 bg-gradient-to-br ${feature.bgColor} p-6 backdrop-blur-md transition-all duration-300 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-xl hover:shadow-blue-500/5 hover:-translate-y-1`}
+                className={`group relative rounded-2xl border ${feature.borderColor} bg-white/40 dark:bg-black/20 bg-gradient-to-br ${feature.bgColor} p-6 backdrop-blur-md transition-all duration-300 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-xl hover:shadow-red-500/10 hover:-translate-y-1`}
               >
                 {/* Feature code badge */}
                 <div className="absolute top-4 right-4">
@@ -295,21 +289,21 @@ export default function HomePage() {
                 title: "Paste URL",
                 desc: "Enter any public GitHub repository URL",
                 icon: Globe,
-                color: "text-blue-400",
+                color: "text-red-400",
               },
               {
                 step: "02",
                 title: "AI Analyzes",
                 desc: "Ephemeral clone → AST parsing → LLM reasoning",
                 icon: Cpu,
-                color: "text-cyan-400",
+                color: "text-rose-400",
               },
               {
                 step: "03",
                 title: "Explore Results",
                 desc: "Interactive graphs, summaries, and architecture maps",
                 icon: Network,
-                color: "text-violet-400",
+                color: "text-orange-400",
               },
             ].map((item, index) => (
               <div key={item.step} className="relative text-center">

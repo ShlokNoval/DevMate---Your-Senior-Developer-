@@ -36,10 +36,10 @@ export default function GitHubInput({
     <form onSubmit={handleSubmit} className="w-full max-w-3xl mx-auto">
       <div className="relative group">
         {/* Glow border effect */}
-        <div className={`absolute -inset-1.5 rounded-4xl bg-linear-to-r opacity-20 blur-xl transition-all duration-700 ${error ? "from-red-500 via-rose-400 to-red-500 group-hover:opacity-40" : "from-indigo-500 via-cyan-400 to-blue-500 group-hover:opacity-50 group-focus-within:opacity-70 group-focus-within:blur-2xl"}`} />
+        <div className={`absolute -inset-1.5 rounded-4xl bg-linear-to-r opacity-20 blur-xl transition-all duration-700 ${error ? "from-red-500 via-rose-400 to-red-500 group-hover:opacity-40" : "from-red-600 via-rose-500 to-orange-500 group-hover:opacity-50 group-focus-within:opacity-70 group-focus-within:blur-2xl"}`} />
 
         <div className={`relative flex items-center gap-4 rounded-4xl border ${error ? "border-red-500/50 bg-red-50/80 dark:bg-red-950/40" : "border-slate-200/80 bg-white/70 dark:border-white/10 dark:bg-[#0a0a0f]/80"} px-6 py-4 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] backdrop-blur-xl transition-all duration-500 hover:scale-[1.01]`}>
-          <Search className={`h-6 w-6 shrink-0 transition-colors ${error ? "text-red-400" : "text-slate-400 dark:text-white/40 group-focus-within:text-cyan-500 dark:group-focus-within:text-cyan-400"}`} />
+          <Search className={`h-6 w-6 shrink-0 transition-colors ${error ? "text-red-400" : "text-slate-400 dark:text-white/40 group-focus-within:text-red-500 dark:group-focus-within:text-red-400"}`} />
           <input
             id="github-url-input"
             type="url"
@@ -57,7 +57,7 @@ export default function GitHubInput({
             id="analyze-button"
             type="submit"
             disabled={disabled || isLoading || !url.trim()}
-            className="flex items-center gap-2 rounded-xl bg-linear-to-r from-indigo-600 to-cyan-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:shadow-cyan-500/40 hover:scale-[1.03] active:scale-95 disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-orange-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-500/20 transition-all hover:shadow-orange-500/40 hover:scale-[1.03] active:scale-95 disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>

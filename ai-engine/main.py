@@ -37,12 +37,24 @@ EXCLUDED_DIRS = {
     "coverage",
     ".pytest_cache",
 }
-ENTRY_CANDIDATES = ["main.py", "server.js", "index.js", "manage.py", "package.json"]
+ENTRY_CANDIDATES = [
+    "main.py", "server.js", "index.js", "manage.py", "package.json", 
+    "main.go", "main.rs", "main.c", "main.cpp", "index.html", 
+    "index.php", "App.java", "Program.cs"
+]
 ENTRY_PRIORITY = {
     "main.py": 0,
     "server.js": 0,
+    "main.go": 0,
+    "main.rs": 0,
+    "main.c": 0,
+    "main.cpp": 0,
+    "App.java": 0,
+    "Program.cs": 0,
     "index.js": 1,
     "manage.py": 1,
+    "index.html": 2,
+    "index.php": 2,
     "package.json": 3,
 }
 
@@ -347,6 +359,35 @@ def _js_import_targets(file_path: Path) -> list[str]:
     return targets
 
 
+def _generic_import_targets(file_path: Path) -> list[str]:
+    try:
+        source = file_path.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return []
+        
+    targets: list[str] = []
+    
+    # C/C++ includes
+    targets.extend(re.findall(r'#include\s*[<"]([^>"]+)[>"]', source))
+    # Go imports
+    targets.extend(re.findall(r'import\s+(?:[a-zA-Z0-9_]+\s*)?["\']([^"\']+)["\']', source))
+    # Rust uses / mods
+    for match in re.findall(r'use\s+([a-zA-Z0-9_:]+)', source):
+        targets.append(match.replace("::", "/"))
+    targets.extend(re.findall(r'mod\s+([a-zA-Z0-9_]+)', source))
+    # Java imports
+    for match in re.findall(r'import\s+([a-zA-Z0-9_.]+)', source):
+        targets.append(match.replace(".", "/"))
+    # PHP/Ruby/Lua require/include
+    for match in re.findall(r'(?:use|require|include|require_once|include_once)\s*\(?\s*[\'"]?([a-zA-Z0-9_.\-\\]+)[\'"]?\s*\)?', source):
+        targets.append(match.replace("\\", "/"))
+    # C# using
+    for match in re.findall(r'using\s+([a-zA-Z0-9_.]+)', source):
+        targets.append(match.replace(".", "/"))
+        
+    return list(set(targets))
+
+
 def _build_file_indexes(repo_root: Path, files: list[Path]) -> tuple[set[str], dict[str, list[Path]]]:
     rel_paths: set[str] = set()
     suffix_index: dict[str, list[Path]] = {}
@@ -375,6 +416,17 @@ def _resolve_from_candidate_root(candidate_root: Path, indexed_paths: set[str], 
         f"{relative_root}.ts",
         f"{relative_root}.tsx",
         f"{relative_root}.jsx",
+        f"{relative_root}.go",
+        f"{relative_root}.rs",
+        f"{relative_root}.java",
+        f"{relative_root}.c",
+        f"{relative_root}.cpp",
+        f"{relative_root}.h",
+        f"{relative_root}.hpp",
+        f"{relative_root}.php",
+        f"{relative_root}.rb",
+        f"{relative_root}.lua",
+        f"{relative_root}.cs",
     ]
     for item in direct_candidates:
         if item in indexed_paths:
@@ -470,8 +522,14 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
     for root, dirnames, filenames in os.walk(path):
         dirnames[:] = [item for item in dirnames if item not in EXCLUDED_DIRS]
         for filename in filenames:
-            if filename.endswith((".py", ".js", ".ts", ".tsx", ".jsx")):
-                files.append(Path(root) / filename)
+            if filename.endswith((".py", ".js", ".ts", ".tsx", ".jsx", ".c", ".cpp", ".h", ".hpp", ".go", ".rs", ".java", ".rb", ".php", ".lua", ".swift", ".kt", ".cs", ".m", ".scala")):
+                file_path = Path(root) / filename
+                if file_path.stat().st_size < 500 * 1024:
+                    files.append(file_path)
+
+    # Protect frontend UI from browser crashing (ELK.js Out of Memory) on massive monorepos
+    # Slice the top 350 structurally shallowest/most important files
+    files = sorted(files, key=lambda f: (len(f.parts), f.name))[:350]
 
     indexed_paths, suffix_index = _build_file_indexes(path, files)
     resolve_cache: dict[tuple[str, str], Path | None] = {}
@@ -482,7 +540,12 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
 
     for file_path in files:
         source_id = _node_id(file_path, path)
-        imports = _python_import_targets(file_path) if file_path.suffix == ".py" else _js_import_targets(file_path)
+        if file_path.suffix == ".py":
+            imports = _python_import_targets(file_path)
+        elif file_path.suffix in {".js", ".ts", ".jsx", ".tsx"}:
+            imports = _js_import_targets(file_path)
+        else:
+            imports = _generic_import_targets(file_path)
 
         for import_target in imports:
             import_attempts += 1
@@ -914,9 +977,12 @@ def _collect_code_files(path: Path) -> list[Path]:
     for root, dirnames, filenames in os.walk(path):
         dirnames[:] = [item for item in dirnames if item not in EXCLUDED_DIRS]
         for filename in filenames:
-            if filename.endswith((".py", ".js", ".ts", ".go", ".java", ".jsx", ".tsx")):
-                files.append(Path(root) / filename)
-    return files
+            if filename.endswith((".py", ".js", ".ts", ".tsx", ".jsx", ".c", ".cpp", ".h", ".hpp", ".go", ".rs", ".java", ".rb", ".php", ".lua", ".swift", ".kt", ".cs", ".m", ".scala")):
+                file_path = Path(root) / filename
+                if file_path.stat().st_size < 500 * 1024:
+                    files.append(file_path)
+    # Cap files to avoid FastRouter timeout payloads on massive repos
+    return sorted(files, key=lambda f: (len(f.parts), f.name))[:500]
 
 
 def security_sentinel(path: Path, deterministic_data: dict[str, Any]) -> dict[str, Any]:

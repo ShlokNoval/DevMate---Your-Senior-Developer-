@@ -178,13 +178,13 @@ export default function ParticleNetwork({
 
             if (isNearMouse) {
               ctx.strokeStyle = isDark 
-                ? `rgba(56, 189, 248, ${opacity + mouseBoost + hubBoost})`
-                : `rgba(14, 165, 233, ${opacity + mouseBoost + hubBoost})`;
+                ? `rgba(239, 68, 68, ${opacity + mouseBoost + hubBoost})` // red-500
+                : `rgba(220, 38, 38, ${opacity + mouseBoost + hubBoost})`; // red-600
               ctx.lineWidth = 1 + mouseBoost;
             } else {
               ctx.strokeStyle = isDark
-                ? `rgba(59, 130, 246, ${opacity + hubBoost})`
-                : `rgba(37, 99, 235, ${opacity + hubBoost})`;
+                ? `rgba(244, 63, 94, ${opacity + hubBoost})` // rose-500
+                : `rgba(225, 29, 72, ${opacity + hubBoost})`; // rose-600
               ctx.lineWidth = 0.6;
             }
             ctx.stroke();
@@ -212,7 +212,7 @@ export default function ParticleNetwork({
         const isDark = themeRef.current === "dark";
 
         if (p.type === "hub") {
-          const rgb = isDark ? "56, 189, 248" : "14, 165, 233";
+          const rgb = isDark ? "239, 68, 68" : "220, 38, 38"; // red-500/600
           const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowSize);
           gradient.addColorStop(0, `rgba(${rgb}, ${(finalOpacity + mouseProximity * 0.4) * 0.8})`);
           gradient.addColorStop(0.4, `rgba(${rgb}, ${(finalOpacity * 0.3 + mouseProximity * 0.2)})`);
@@ -227,8 +227,8 @@ export default function ParticleNetwork({
           ctx.fillStyle = `rgba(${rgb}, ${finalOpacity + mouseProximity * 0.3})`;
           ctx.fill();
         } else if (p.type === "data") {
-          const rgbGlow = isDark ? "59, 130, 246" : "37, 99, 235";
-          const rgbCore = isDark ? "96, 165, 250" : "59, 130, 246";
+          const rgbGlow = isDark ? "244, 63, 94" : "225, 29, 72"; // rose-500/600
+          const rgbCore = isDark ? "251, 146, 60" : "249, 115, 22"; // orange-400/500
           const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowSize);
           gradient.addColorStop(0, `rgba(${rgbGlow}, ${(finalOpacity * 0.6 + mouseProximity * 0.3)})`);
           gradient.addColorStop(1, `rgba(${rgbGlow}, 0)`);
@@ -263,7 +263,7 @@ export default function ParticleNetwork({
       // Mouse glow halo
       if (mouse.x > 0 && mouse.y > 0) {
         const isDark = themeRef.current === "dark";
-        const rgb = isDark ? "56, 189, 248" : "14, 165, 233";
+        const rgb = isDark ? "239, 68, 68" : "220, 38, 38"; // red-500/600
         const opacityMultiplier = isDark ? 1 : 1.5;
         const gradient = ctx.createRadialGradient(
           mouse.x, mouse.y, 0,

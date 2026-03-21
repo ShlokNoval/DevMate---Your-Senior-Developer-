@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Terminal as TerminalIcon } from "lucide-react";
 import type { SSEEvent } from "@/types/analysis";
+import { soundEngine } from "@/utils/sounds";
 
 interface LiveTerminalProps {
   logs: SSEEvent[];
@@ -12,10 +13,10 @@ interface LiveTerminalProps {
 
 const typeColorMap: Record<string, string> = {
   system: "text-green-400",
-  ai: "text-cyan-400",
+  ai: "text-red-400",
   progress: "text-yellow-400",
   complete: "text-emerald-400",
-  error: "text-red-400",
+  error: "text-red-500",
 };
 
 const typePrefixMap: Record<string, string> = {
@@ -34,6 +35,15 @@ export default function LiveTerminal({ logs, isActive = false }: LiveTerminalPro
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [logs]);
+
+  useEffect(() => {
+    if (isActive) {
+      soundEngine.startWhir();
+    } else {
+      soundEngine.stopWhir();
+    }
+    return () => soundEngine.stopWhir();
+  }, [isActive]);
 
   return (
     <div className="w-full max-w-2xl mx-auto">
@@ -92,7 +102,7 @@ export default function LiveTerminal({ logs, isActive = false }: LiveTerminalPro
         {isActive && (
           <div className="py-0.5">
             <span className="text-slate-400 mr-2 transition-colors dark:text-white/30">{">"}</span>
-            <span className="inline-block w-2 h-4 bg-cyan-500 animate-pulse dark:bg-cyan-400" />
+            <span className="inline-block w-2 h-4 bg-red-500 animate-pulse dark:bg-red-400" />
           </div>
         )}
       </div>

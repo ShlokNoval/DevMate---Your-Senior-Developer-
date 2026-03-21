@@ -13,6 +13,10 @@ import ArchitectureTree from "@/components/ArchitectureTree";
 import AnalysisInsights from "@/components/AnalysisInsights";
 import SourceOfTruthBadges from "@/components/SourceOfTruthBadges";
 import FileAnalysisModal from "@/components/FileAnalysisModal";
+import TronGithubBg from "@/components/TronGithubBg";
+import UserflowDiagramModal from "@/components/UserflowDiagramModal";
+import ArchitectureDiagramModal from "@/components/ArchitectureDiagramModal";
+import GraphChatbot from "@/components/GraphChatbot";
 import type { CriticalFileDetail } from "@/types/analysis";
 
 // Dynamic import for React Flow (SSR-incompatible)
@@ -32,6 +36,8 @@ export default function ResultsPage() {
   const [showTechnicalLabels, setShowTechnicalLabels] = useState(false);
   const [blastTargets, setBlastTargets] = useState<string[]>([]);
   const [blastPulseNonce, setBlastPulseNonce] = useState(0);
+  const [isUserflowModalOpen, setIsUserflowModalOpen] = useState(false);
+  const [isArchitectureModalOpen, setIsArchitectureModalOpen] = useState(false);
 
   useEffect(() => {
     // Retrieve report from sessionStorage
@@ -95,12 +101,11 @@ export default function ResultsPage() {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] bg-slate-50 transition-colors duration-300 dark:bg-[#07070d]">
+    <div className="relative min-h-[calc(100vh-4rem)] bg-slate-50 transition-colors duration-300 dark:bg-[#030000]">
       {/* Premium Background Layers */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 bg-animated-gradient opacity-30 mix-blend-multiply dark:opacity-40 dark:mix-blend-screen" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(120,119,198,0.15)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.15)_0%,transparent_70%)]" />
-        <div className="absolute inset-0 bg-grid-pattern opacity-[0.15] dark:opacity-[0.05]" />
+      <div className="fixed inset-0 z-0 pointer-events-none opacity-40">
+        <TronGithubBg />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(239,68,68,0.1)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(220,38,38,0.15)_0%,transparent_70%)]" />
       </div>
 
       <div className="relative z-10 w-full">
@@ -117,6 +122,18 @@ export default function ResultsPage() {
           </button>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsUserflowModalOpen(true)}
+              className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 transition-all dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 dark:hover:text-red-300"
+            >
+              View Userflow
+            </button>
+            <button
+              onClick={() => setIsArchitectureModalOpen(true)}
+              className="flex items-center gap-2 rounded-lg border border-orange-500/20 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-100 hover:text-orange-700 transition-all dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-400 dark:hover:bg-orange-500/20 dark:hover:text-orange-300"
+            >
+              View Architecture
+            </button>
             <button
               onClick={() => setShowTechnicalLabels((value) => !value)}
               className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all dark:border-white/10 dark:bg-white/5 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
@@ -147,48 +164,16 @@ export default function ResultsPage() {
 
       {/* Dashboard grid */}
       <div className="mx-auto max-w-[1400px] px-6 py-6">
-        <div className="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+        <div className="mb-5 grid grid-cols-1 gap-5">
+          <div className="w-full">
             <AnalysisInsights report={report} />
-          </div>
-          <div className="lg:col-span-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors dark:border-white/10 dark:bg-[#0d0d14]">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/40">
-                Source Of Truth
-              </h3>
-              <SourceOfTruthBadges report={report} />
-            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left column — Summary + Entry Point + Folder Tree */}
           <div className="lg:col-span-4 xl:col-span-3 space-y-5">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors dark:border-white/10 dark:bg-[#0d0d14]">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/40">
-                {showTechnicalLabels ? "Module Coverage" : "Analysis Coverage"}
-              </h3>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  ["[B1]", "Critical Files"],
-                  ["[B2]", "Execution Flow"],
-                  ["[B3]", "AI Summary"],
-                  ["[M1]", "Folder Insights"],
-                  ["[M2]", "Entry Point"],
-                  ["[M3]", "Dependency Graph"],
-                ].map(([code, label]) => (
-                  <div
-                    key={code}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-center transition-colors dark:border-white/10 dark:bg-white/5"
-                  >
-                    <div className="font-mono text-xs font-semibold text-slate-700 dark:text-white/80">
-                      {showTechnicalLabels ? code : "Included"}
-                    </div>
-                    <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-white/50">{label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+
             <SummaryCard
               summary={report.b3_summary}
               repoUrl={report.repo_url}
@@ -259,6 +244,23 @@ export default function ResultsPage() {
         isOpen={!!selectedFileDetail}
         onClose={() => setSelectedFileDetail(null)}
         detail={selectedFileDetail}
+      />
+
+      <UserflowDiagramModal
+        isOpen={isUserflowModalOpen}
+        onClose={() => setIsUserflowModalOpen(false)}
+        flow={report.b2_execution_flow}
+        entry={report.m2_entry}
+      />
+
+      <ArchitectureDiagramModal
+        isOpen={isArchitectureModalOpen}
+        onClose={() => setIsArchitectureModalOpen(false)}
+        folders={report.m1_folders}
+      />
+
+      <GraphChatbot 
+        nodes={report.m3_graph.nodes.map(n => ({ id: String(n.id), label: n.data.label }))} 
       />
     </div>
   );
