@@ -1,18 +1,27 @@
-Frontend Prompt History (User Intent Summary)
+Frontend Prompt Bank (User Intent Summary)
+Owner: Prathmesh Waikar
 Date: 21-March-2026
 
 1) Make complex output readable
 - User asked for onboarding-friendly summaries, not terminal-style dumps.
-- Action direction: prioritize clean cards, markdown rendering, and progressive disclosure.
+- Direction: prioritize clean cards, markdown rendering, and progressive disclosure.
 
 2) Improve dependency graph trust
 - User asked for better graph confidence, visuals, and interaction quality.
-- Action direction: strengthen graph view behavior (interaction, clustering controls, entry focus, and warnings visibility).
+- Direction: strengthen graph view behavior (interaction, clustering controls, entry focus, and warnings visibility).
 
 3) Scorecard clarity for evaluation
 - User asked for clear module markers for judging criteria.
-- Action direction: expose technical labels with explicit module tags (`[M1]...[B3]`) via toggle mode.
+- Direction: expose technical labels with explicit module tags (`[M1]...[B3]`) via toggle mode.
 
 4) Demo fail-safe
 - User asked for reliable presentation even on unstable network.
-- Action direction: keep static demo payload path available for backend-offline UI demonstration.
+- Direction: keep static demo payload path available for backend-offline UI demonstration.
+
+5) API contract consumption discipline
+- User asked for strict frontend alignment with the backend analysis contract.
+- Direction: consume all contract keys as-is (b3_summary, m1_folders, m2_entry, b1_critical, m3_graph) and render m3_graph using React Flow node/edge schema from the AI engine.
+
+6) UX compliance and interaction completeness
+- User asked for full end-to-end UX coverage including blast-radius interaction and offline-safe demo.
+- Direction: confirm markdown rendering for B3/B2 outputs, draggable graph nodes with fit/center behavior, typed node coloring, scorecard toggle for all module tags, blast-radius interaction flow, and availability of static demo artifact.
