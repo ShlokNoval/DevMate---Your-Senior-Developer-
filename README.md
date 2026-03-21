@@ -20,9 +20,19 @@ All services must exchange the same analysis envelope:
 	- M1: folder structure
 	- M2: entry point detection (closest to root)
 	- M3: import graph (React Flow format)
+- B2 execution flow tracer implemented:
+	- Entry-based deterministic execution-flow approximation from dependency edges
 - Intelligence layer implemented:
 	- B3 summary via FastRouter
 	- B1 critical files via FastRouter
+- Security Sentinel implemented:
+	- Deterministic AI-VAPT style hotspot scan
+	- Security risk score + leaked architectural secrets list
+- Evolution Tracer implemented:
+	- Git history analysis (first/latest commit + churn hotspots)
+- Impact Radius predictor implemented:
+	- Deterministic blast-radius from dependency graph
+	- Dedicated `POST /impact-radius` endpoint with AI warning text
 - Smoke test completed on dev branch (`/health`, `/analyze`).
 
 ## Environment Variables
@@ -36,6 +46,11 @@ AI engine reads:
 From repo root:
 - `set -a && source ../.env.example && set +a`
 - `uvicorn ai-engine.main:app --host 127.0.0.1 --port 8000`
+
+## AI Hardening
+- Clone failure mapping with explicit error codes/messages (private repo, not found, rate limit, clone failed)
+- FastRouter retry + exponential backoff + timeout
+- Circuit breaker behavior for repeated upstream AI failures
 
 ## Branching
 - No direct development on main.
