@@ -36,13 +36,13 @@ const CustomNode = React.memo(
           data.isFocused
             ? "border-yellow-400 bg-yellow-100 text-yellow-800 shadow-yellow-400/60 scale-110 z-50 dark:border-yellow-400 dark:bg-yellow-900/60 dark:text-yellow-200 dark:shadow-yellow-400/40"
             : data.isCritical
-            ? "border-red-500/20 bg-red-50 text-red-600 shadow-red-500/10 cursor-pointer hover:shadow-red-500/30 dark:border-red-500/50 dark:bg-red-950/50 dark:text-red-300 dark:shadow-red-500/20"
+            ? "border-rose-400/40 bg-rose-50 text-rose-700 shadow-rose-300/40 cursor-pointer hover:shadow-rose-400/50 dark:border-rose-400/60 dark:bg-rose-950/30 dark:text-rose-200 dark:shadow-rose-500/20"
             : data.isEntry
-              ? "border-orange-500/30 bg-orange-50 text-orange-700 shadow-orange-500/15 dark:border-orange-400/50 dark:bg-orange-950/40 dark:text-orange-200"
-            : "border-slate-200 bg-white text-slate-700 shadow-slate-200/50 dark:border-red-500/30 dark:bg-[#0a0101] dark:text-red-200 dark:shadow-red-500/10"
+              ? "border-blue-400/50 bg-blue-50 text-blue-800 shadow-blue-300/40 dark:border-blue-400/60 dark:bg-blue-950/35 dark:text-blue-200"
+            : "border-slate-300 bg-white text-slate-800 shadow-slate-300/40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:shadow-slate-800/40"
         }`}
       >
-        <Handle type="target" position={Position.Top} className="!bg-red-500 !border-none !w-2 !h-2" />
+        <Handle type="target" position={Position.Top} className="!bg-sky-500 !border-none !w-2 !h-2" />
         <div className="flex items-center gap-2 max-w-[300px] overflow-hidden overflow-ellipsis">
           {data.isCritical && (
             <span className="relative flex h-2 w-2 shrink-0">
@@ -52,12 +52,12 @@ const CustomNode = React.memo(
           )}
           {data.isEntry && !data.isCritical && (
             <span className="relative flex h-2 w-2 shrink-0">
-              <span className="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-orange-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-orange-500" />
+              <span className="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-blue-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
             </span>
           )}
           {data.isBlast && (
-            <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1 text-[9px] uppercase tracking-wide text-amber-500">
+            <span className="rounded border border-amber-500/50 bg-amber-100 px-1 text-[9px] uppercase tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
               blast
             </span>
           )}
@@ -69,7 +69,7 @@ const CustomNode = React.memo(
         {data.isFocused && (
           <span className="pointer-events-none absolute -inset-2 rounded-xl ring-4 ring-yellow-400/80 shadow-[0_0_30px_rgba(250,204,21,0.8)] animate-pulse z-50" />
         )}
-        <Handle type="source" position={Position.Bottom} className="!bg-red-500 !border-none !w-2 !h-2" />
+        <Handle type="source" position={Position.Bottom} className="!bg-sky-500 !border-none !w-2 !h-2" />
       </div>
     );
   }
@@ -270,10 +270,10 @@ export default function DependencyGraphView({ graph, criticalFiles = [], entryFi
     () =>
       displayGraph.edges.map((edge) => ({
         ...edge,
-        style: { stroke: isDark ? "#ef4444" : "#dc2626", strokeWidth: 2.6 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: isDark ? "#ef4444" : "#dc2626" },
-        labelStyle: { fill: isDark ? "#fca5a5" : "#7f1d1d", fontSize: 11, fontWeight: 500 },
-        labelBgStyle: { fill: isDark ? "#0a0101" : "#ffffff", fillOpacity: 0.9 },
+        style: { stroke: isDark ? "#60a5fa" : "#2563eb", strokeWidth: 2.4 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: isDark ? "#60a5fa" : "#2563eb" },
+        labelStyle: { fill: isDark ? "#cbd5e1" : "#334155", fontSize: 11, fontWeight: 600 },
+        labelBgStyle: { fill: isDark ? "#0f172a" : "#ffffff", fillOpacity: 0.92 },
         labelBgPadding: [6, 4] as [number, number],
         labelBgBorderRadius: 4,
       })),
@@ -295,8 +295,8 @@ export default function DependencyGraphView({ graph, criticalFiles = [], entryFi
   }, [criticalFiles, onFileClick, toggleModule]);
 
   return (
-    <div className="relative h-full w-full rounded-xl border border-slate-200 bg-slate-50 overflow-hidden transition-colors dark:border-white/10 dark:bg-[#08080e]">
-      <div className="absolute left-3 top-3 z-10 flex max-w-[55%] flex-wrap gap-2 rounded-lg border border-slate-200 bg-white/90 p-2 backdrop-blur dark:border-white/10 dark:bg-[#0b1220]/90">
+    <div className="relative h-full w-full rounded-xl border border-slate-200 bg-slate-50 overflow-hidden transition-colors dark:border-slate-700 dark:bg-slate-950">
+      <div className="absolute left-3 top-3 z-10 flex max-w-[55%] flex-wrap gap-2 rounded-lg border border-slate-200 bg-white/90 p-2 backdrop-blur dark:border-slate-700 dark:bg-slate-900/90">
         <div className="mr-2 flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-white/70">
           <Layers className="h-3.5 w-3.5" />
           Modules
@@ -309,7 +309,7 @@ export default function DependencyGraphView({ graph, criticalFiles = [], entryFi
               onClick={() => toggleModule(moduleName)}
               className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
                 isCollapsed
-                  ? "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300"
+                  ? "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300"
                   : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/60"
               }`}
             >
@@ -340,14 +340,14 @@ export default function DependencyGraphView({ graph, criticalFiles = [], entryFi
       >
         <Background color={isDark ? "#1e293b" : "#cbd5e1"} gap={20} size={1} />
         <Controls
-          className="bg-white! border-slate-200! rounded-lg! shadow-sm! dark:bg-[#0a0101]! dark:border-red-500/20! dark:shadow-red-500/10! [&>button]:bg-white! dark:[&>button]:bg-[#0a0101]! [&>button]:border-slate-200! dark:[&>button]:border-red-500/20! [&>button]:text-slate-500! dark:[&>button]:text-red-400! [&>button:hover]:bg-slate-100! dark:[&>button:hover]:bg-red-500/10!"
+          className="bg-white! border-slate-200! rounded-lg! shadow-sm! dark:bg-slate-900! dark:border-slate-700! dark:shadow-slate-900/50! [&>button]:bg-white! dark:[&>button]:bg-slate-900! [&>button]:border-slate-200! dark:[&>button]:border-slate-700! [&>button]:text-slate-500! dark:[&>button]:text-slate-200! [&>button:hover]:bg-slate-100! dark:[&>button:hover]:bg-slate-800!"
         />
         <MiniMap
           nodeColor={(node) =>
-            node.data?.isCritical ? (isDark ? "#ef4444" : "#f87171") : (isDark ? "#f97316" : "#fb923c")
+            node.data?.isCritical ? (isDark ? "#fb7185" : "#e11d48") : (isDark ? "#60a5fa" : "#2563eb")
           }
           maskColor={isDark ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.7)"}
-          className="bg-slate-100! border-slate-200! rounded-lg! dark:bg-[#0a0101]! dark:border-white/10!"
+          className="bg-slate-100! border-slate-200! rounded-lg! dark:bg-slate-900! dark:border-slate-700!"
         />
       </ReactFlow>
     </div>
