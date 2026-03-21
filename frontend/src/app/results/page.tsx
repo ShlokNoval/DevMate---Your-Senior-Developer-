@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, Download, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { AnalysisData } from "@/types/analysis";
 import SummaryCard from "@/components/SummaryCard";
@@ -30,6 +30,8 @@ export default function ResultsPage() {
   const [report, setReport] = useState<AnalysisData | null>(null);
   const [selectedFileDetail, setSelectedFileDetail] = useState<CriticalFileDetail | null>(null);
   const [showTechnicalLabels, setShowTechnicalLabels] = useState(false);
+  const [blastTargets, setBlastTargets] = useState<string[]>([]);
+  const [blastPulseNonce, setBlastPulseNonce] = useState(0);
 
   useEffect(() => {
     // Retrieve report from sessionStorage
@@ -44,7 +46,7 @@ export default function ResultsPage() {
       // No report found, redirect to home
       // In dev mode, load mock data for testing
       if (process.env.NEXT_PUBLIC_USE_MOCK === "true") {
-        import("@/data/mock_report.json").then((mock) => {
+        import("@/data/static_demo.json").then((mock) => {
           setReport(mock.default.data as unknown as AnalysisData);
         });
       } else {
@@ -153,12 +155,12 @@ export default function ResultsPage() {
               </h3>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  ["B1", "Critical Files"],
-                  ["B2", "Execution Flow"],
-                  ["B3", "AI Summary"],
-                  ["M1", "Folder Insights"],
-                  ["M2", "Entry Point"],
-                  ["M3", "Dependency Graph"],
+                  ["[B1]", "Critical Files"],
+                  ["[B2]", "Execution Flow"],
+                  ["[B3]", "AI Summary"],
+                  ["[M1]", "Folder Insights"],
+                  ["[M2]", "Entry Point"],
+                  ["[M3]", "Dependency Graph"],
                 ].map(([code, label]) => (
                   <div
                     key={code}
@@ -197,9 +199,25 @@ export default function ResultsPage() {
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 transition-colors dark:text-white/40">
                   {showTechnicalLabels ? "M3 — Dependency Graph" : "Dependency Graph"}
                 </h2>
-                <span className="text-xs text-slate-400 font-mono transition-colors dark:text-white/60">
-                  {report.m3_graph.nodes.length} nodes · {report.m3_graph.edges.length} edges
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      const impact = report.impact_radius;
+                      const targets = impact
+                        ? [impact.target_file, ...impact.direct_and_transitive_impacted_files]
+                        : [report.m2_entry.file];
+                      setBlastTargets(targets.filter(Boolean));
+                      setBlastPulseNonce((value) => value + 1);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-300"
+                  >
+                    <Zap className="h-3.5 w-3.5" />
+                    Predict Blast Radius
+                  </button>
+                  <span className="text-xs text-slate-400 font-mono transition-colors dark:text-white/60">
+                    {report.m3_graph.nodes.length} nodes · {report.m3_graph.edges.length} edges
+                  </span>
+                </div>
               </div>
               <motion.div
                 initial={{ opacity: 0 }}
@@ -210,6 +228,9 @@ export default function ResultsPage() {
                 <DependencyGraphView
                   graph={report.m3_graph}
                   criticalFiles={report.b1_critical}
+                  entryFile={report.m2_entry.file}
+                  blastTargets={blastTargets}
+                  blastPulseNonce={blastPulseNonce}
                   onFileClick={handleFileClick}
                 />
               </motion.div>

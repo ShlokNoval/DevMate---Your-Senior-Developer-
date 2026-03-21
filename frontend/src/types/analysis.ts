@@ -41,6 +41,16 @@ export interface AnalysisData {
 
   /** Deterministic backend validation checks */
   deterministic_validation?: DeterministicValidation;
+
+  /** Impact radius analysis for blast prediction */
+  impact_radius?: ImpactRadius;
+}
+
+export interface ImpactRadius {
+  target_file: string;
+  direct_and_transitive_impacted_files: string[];
+  impacted_count: number;
+  developer_warning?: string;
 }
 
 export interface GatewayMeta {

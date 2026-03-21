@@ -37,7 +37,14 @@ EXCLUDED_DIRS = {
     "coverage",
     ".pytest_cache",
 }
-ENTRY_CANDIDATES = ["package.json", "main.py", "server.js", "index.js", "manage.py"]
+ENTRY_CANDIDATES = ["main.py", "server.js", "index.js", "manage.py", "package.json"]
+ENTRY_PRIORITY = {
+    "main.py": 0,
+    "server.js": 0,
+    "index.js": 1,
+    "manage.py": 1,
+    "package.json": 3,
+}
 
 FOLDER_DESCRIPTION_HINTS = {
     "controllers": "Handles incoming requests and coordinates business logic execution.",
@@ -267,7 +274,7 @@ def _describe_folder(relative_path: str) -> str:
 
 
 def find_entry_point(path: Path) -> dict[str, str]:
-    priority = {name: index for index, name in enumerate(ENTRY_CANDIDATES)}
+    priority = ENTRY_PRIORITY
     matches: list[tuple[Path, str]] = []
 
     for root, dirnames, filenames in os.walk(path):
@@ -283,8 +290,8 @@ def find_entry_point(path: Path) -> dict[str, str]:
     best_path, best_candidate = min(
         matches,
         key=lambda value: (
+            priority.get(value[1], 99),
             len(value[0].relative_to(path).parts),
-            priority[value[1]],
             value[0].relative_to(path).as_posix(),
         ),
     )
