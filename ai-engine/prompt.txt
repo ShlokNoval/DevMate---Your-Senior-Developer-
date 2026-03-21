@@ -1,0 +1,28 @@
+AI Engine Prompt Bank (Human Style)
+Owner: Prathmesh Waikar (Chief Architect)
+Date: 21-March-2026
+
+1) Architecture Alignment Prompt
+"Read the root docs first and align with our system architecture: Next.js frontend, Go gateway, and FastAPI AI engine. Follow the Master JSON contract strictly and enforce folder-level isolation rules when I switch branches."
+
+2) Deterministic Engine Build Prompt
+"Implement the core deterministic extraction flow in ai-engine/main.py. In /analyze, shallow clone the repo, generate M1 folder structure, detect M2 entrypoint, and build M3 dependency edges from imports. Keep it modular, typed, and production-clean."
+
+3) React Flow Compatibility Prompt
+"Refactor M3 output for React Flow. Nodes should carry unique IDs and display labels, and edges should include source and target IDs so the graph can render directly without frontend transformation."
+
+4) Path Disambiguation Prompt
+"Normalize node labels to full repo-relative paths so files with the same basename in different folders are never confused in the UI."
+
+5) Quality Gate Prompt
+"Re-verify M1 and M2 behavior. M1 should be a clean stable path list; M2 should be robust and choose the entrypoint closest to the repo root when multiple candidates are present."
+
+6) Documentation Discipline Prompt
+"Keep root instructions and logs updated as implementation evolves. Don’t treat docs as optional—treat them as part of delivery."
+
+7) AI Layer Integration Prompt
+"Implement generate_ai_insights(deterministic_data) using FastRouter. Feed M1/M2/M3 JSON into B3 and B1 prompts, then return model outputs in b3_summary and b1_critical while preserving contract shape."
+
+8) Dev Smoke-Test Prompt
+"Run a real dev-branch smoke test on /health and /analyze, then log the exact response shape and observed values in the AI engine logs."
+
