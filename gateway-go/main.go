@@ -185,6 +185,7 @@ func main() {
 
 	app.Get("/api/analyze", func(c *fiber.Ctx) error {
 		repoURL := strings.TrimSpace(c.Query("url"))
+		forceRefresh := strings.EqualFold(strings.TrimSpace(c.Query("force_refresh")), "true") || strings.TrimSpace(c.Query("force_refresh")) == "1"
 		if repoURL == "" {
 			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 				"error": "missing required query parameter: url",
@@ -194,17 +195,24 @@ func main() {
 		requestCtx, cancelRequest := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancelRequest()
 
-		analysis, _, err := resolveAnalysis(
+		analysis, source, err := resolveAnalysis(
 			requestCtx,
 			db,
 			hotCacheStore,
 			coordinator,
 			aiEngineURL,
 			repoURL,
+			forceRefresh,
 		)
 		if err != nil {
 			log.Printf("failed to resolve analysis for %s: %v", repoURL, err)
 			return c.Status(http.StatusBadGateway).JSON(fiber.Map{"error": "analysis request failed"})
+		}
+
+		analysis, err = withGatewayMeta(analysis, source)
+		if err != nil {
+			log.Printf("failed to annotate gateway metadata for %s: %v", repoURL, err)
+			return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": "failed to annotate gateway metadata"})
 		}
 
 		c.Set(fiber.HeaderContentType, fiber.MIMEApplicationJSON)
@@ -213,6 +221,7 @@ func main() {
 
 	app.Get("/api/analyze/stream", func(c *fiber.Ctx) error {
 		repoURL := strings.TrimSpace(c.Query("url"))
+		forceRefresh := strings.EqualFold(strings.TrimSpace(c.Query("force_refresh")), "true") || strings.TrimSpace(c.Query("force_refresh")) == "1"
 		if repoURL == "" {
 			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 				"error": "missing required query parameter: url",
@@ -266,15 +275,24 @@ func main() {
 			}()
 
 			sendEvent("system", "Checking in-memory cache...", nil)
-			if hot := hotCacheStore.get(repoURL); hot != nil {
-				parsedPayload, err := parseJSONBytes(hot)
-				if err != nil {
-					log.Printf("stream hot cache parse failed for %s: %v", repoURL, err)
-					sendEvent("error", "Cached response was invalid.", nil)
+			if !forceRefresh {
+				if hot := hotCacheStore.get(repoURL); hot != nil {
+					annotated, err := withGatewayMeta(hot, "hot-cache")
+					if err != nil {
+						log.Printf("stream hot cache annotation failed for %s: %v", repoURL, err)
+						sendEvent("error", "Cached response annotation failed.", nil)
+						return
+					}
+
+					parsedPayload, err := parseJSONBytes(annotated)
+					if err != nil {
+						log.Printf("stream hot cache parse failed for %s: %v", repoURL, err)
+						sendEvent("error", "Cached response was invalid.", nil)
+						return
+					}
+					sendEvent("complete", "Analysis complete (hot cache hit).", parsedPayload)
 					return
 				}
-				sendEvent("complete", "Analysis complete (hot cache hit).", parsedPayload)
-				return
 			}
 
 			sendEvent("progress", "Resolving from NeonDB / AI engine...", nil)
@@ -285,10 +303,18 @@ func main() {
 				coordinator,
 				aiEngineURL,
 				repoURL,
+				forceRefresh,
 			)
 			if err != nil {
 				log.Printf("stream analysis resolution failed for %s: %v", repoURL, err)
 				sendEvent("error", "Failed to resolve analysis.", nil)
+				return
+			}
+
+			analysis, err = withGatewayMeta(analysis, source)
+			if err != nil {
+				log.Printf("stream metadata annotation failed for %s: %v", repoURL, err)
+				sendEvent("error", "Failed to annotate analysis metadata.", nil)
 				return
 			}
 
@@ -351,9 +377,23 @@ func resolveAnalysis(
 	coordinator *requestCoordinator,
 	aiEngineURL string,
 	repoURL string,
+	forceRefresh bool,
 ) ([]byte, string, error) {
-	if hot := hotCacheStore.get(repoURL); hot != nil {
-		return hot, "hot-cache", nil
+	if !forceRefresh {
+		if hot := hotCacheStore.get(repoURL); hot != nil {
+			return hot, "hot-cache", nil
+		}
+	}
+
+	if forceRefresh {
+		aiResp, aiErr := fetchFromAIEngine(ctx, aiEngineURL, repoURL)
+		if aiErr != nil {
+			return nil, "", aiErr
+		}
+
+		hotCacheStore.set(repoURL, aiResp)
+		saveAnalysisAsync(db, repoURL, aiResp)
+		return aiResp, "ai-engine", nil
 	}
 
 	sharedResp, source, err := coordinator.do(repoURL, func() ([]byte, string, error) {
@@ -438,6 +478,25 @@ func parseJSONBytes(raw []byte) (map[string]any, error) {
 		return nil, err
 	}
 	return parsed, nil
+}
+
+func withGatewayMeta(raw []byte, source string) ([]byte, error) {
+	parsed, err := parseJSONBytes(raw)
+	if err != nil {
+		return nil, err
+	}
+
+	parsed["gateway_meta"] = map[string]any{
+		"source":      source,
+		"cache_hit":   source == "hot-cache" || source == "neondb-cache",
+		"generated_at": time.Now().UTC().Format(time.RFC3339),
+	}
+
+	annotated, err := json.Marshal(parsed)
+	if err != nil {
+		return nil, err
+	}
+	return annotated, nil
 }
 
 func saveAnalysis(ctx context.Context, db *sql.DB, repoURL string, analysis []byte) error {

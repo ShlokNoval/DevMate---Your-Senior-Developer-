@@ -10,6 +10,8 @@ import SummaryCard from "@/components/SummaryCard";
 import EntryPointCard from "@/components/EntryPointCard";
 import ExecutionFlowCard from "@/components/ExecutionFlowCard";
 import ArchitectureTree from "@/components/ArchitectureTree";
+import AnalysisInsights from "@/components/AnalysisInsights";
+import SourceOfTruthBadges from "@/components/SourceOfTruthBadges";
 import FileAnalysisModal from "@/components/FileAnalysisModal";
 import type { CriticalFileDetail } from "@/types/analysis";
 
@@ -128,6 +130,20 @@ export default function ResultsPage() {
 
       {/* Dashboard grid */}
       <div className="mx-auto max-w-[1400px] px-6 py-6">
+        <div className="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <AnalysisInsights report={report} />
+          </div>
+          <div className="lg:col-span-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors dark:border-white/10 dark:bg-[#0d0d14]">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/40">
+                Source Of Truth
+              </h3>
+              <SourceOfTruthBadges report={report} />
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left column — Summary + Entry Point + Folder Tree */}
           <div className="lg:col-span-4 xl:col-span-3 space-y-5">

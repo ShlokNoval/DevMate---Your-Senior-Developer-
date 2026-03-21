@@ -70,6 +70,17 @@ function normalizeAnalysisResponse(raw: unknown): AnalysisResponse {
     ? analysis.b2_execution_flow as Record<string, unknown>
     : {};
 
+  const gatewayMeta = (candidate.gateway_meta && typeof candidate.gateway_meta === "object")
+    ? candidate.gateway_meta as Record<string, unknown>
+    : {};
+
+  const deterministicValidation = (analysis.deterministic_validation && typeof analysis.deterministic_validation === "object")
+    ? analysis.deterministic_validation as Record<string, unknown>
+    : {};
+
+  const validationChecksRaw = Array.isArray(deterministicValidation.checks) ? deterministicValidation.checks : [];
+  const validationWarningsRaw = Array.isArray(deterministicValidation.warnings) ? deterministicValidation.warnings : [];
+
   const criticalRaw = Array.isArray(analysis.b1_critical) ? analysis.b1_critical : [];
   const criticalFiles = criticalRaw
     .map((item) => {
@@ -100,6 +111,24 @@ function normalizeAnalysisResponse(raw: unknown): AnalysisResponse {
       b1_critical: criticalFiles,
       b1_critical_details: Array.isArray(analysis.b1_critical_details) ? analysis.b1_critical_details as any[] : [],
       m3_graph: normalizeGraph(analysis.m3_graph),
+      gateway_meta: {
+        source: String(gatewayMeta.source ?? "unknown"),
+        cache_hit: Boolean(gatewayMeta.cache_hit ?? false),
+        generated_at: String(gatewayMeta.generated_at ?? ""),
+      },
+      deterministic_validation: {
+        score: Number(deterministicValidation.score ?? 0),
+        checks: validationChecksRaw
+          .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
+          .map((item) => ({
+            name: String(item.name ?? "unknown-check"),
+            passed: Boolean(item.passed ?? false),
+            detail: String(item.detail ?? ""),
+          })),
+        warnings: validationWarningsRaw
+          .filter((item): item is string => typeof item === "string")
+          .slice(0, 10),
+      },
     },
   };
 }

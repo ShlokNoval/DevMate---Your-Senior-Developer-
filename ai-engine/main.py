@@ -39,6 +39,29 @@ EXCLUDED_DIRS = {
 }
 ENTRY_CANDIDATES = ["package.json", "main.py", "server.js", "index.js", "manage.py"]
 
+FOLDER_DESCRIPTION_HINTS = {
+    "controllers": "Handles incoming requests and coordinates business logic execution.",
+    "controller": "Handles incoming requests and coordinates business logic execution.",
+    "models": "Defines domain entities, schema objects, or data contracts.",
+    "model": "Defines domain entities, schema objects, or data contracts.",
+    "routes": "Declares API endpoints and maps them to handlers/controllers.",
+    "route": "Declares API endpoints and maps them to handlers/controllers.",
+    "middleware": "Preprocesses requests for auth, validation, logging, or security.",
+    "services": "Contains service-layer business operations and orchestration logic.",
+    "service": "Contains service-layer business operations and orchestration logic.",
+    "config": "Centralizes environment settings and runtime configuration.",
+    "db": "Manages persistence, database clients, and query integration.",
+    "database": "Manages persistence, database clients, and query integration.",
+    "auth": "Implements authentication, authorization, and identity-related flows.",
+    "api": "Contains API-facing endpoints and integration surfaces.",
+    "components": "Reusable UI components used across views and features.",
+    "pages": "Top-level UI pages/screens and route-level views.",
+    "src": "Primary application source code.",
+    "tests": "Automated tests validating behavior and preventing regressions.",
+    "test": "Automated tests validating behavior and preventing regressions.",
+    "docs": "Project documentation and technical references.",
+}
+
 
 class RepoRequest(BaseModel):
     repo_url: HttpUrl
@@ -221,7 +244,26 @@ def get_folder_structure(path: Path) -> list[dict[str, str]]:
             continue
         folder_paths.add(normalize_path(current, path))
 
-    return [{"path": item, "description": ""} for item in sorted(folder_paths)]
+    return [{"path": item, "description": _describe_folder(item)} for item in sorted(folder_paths)]
+
+
+def _describe_folder(relative_path: str) -> str:
+    normalized = relative_path.strip("/").lower()
+    if not normalized:
+        return "Top-level repository content."
+
+    parts = [part for part in normalized.split("/") if part]
+    for part in reversed(parts):
+        if part in FOLDER_DESCRIPTION_HINTS:
+            return FOLDER_DESCRIPTION_HINTS[part]
+
+    if any(part.startswith("test") for part in parts):
+        return "Automated tests validating behavior and preventing regressions."
+    if "ui" in parts or "frontend" in parts:
+        return "Frontend/UI layer containing presentation and interaction logic."
+    if "backend" in parts:
+        return "Backend/service layer for APIs, business logic, and integrations."
+    return "Organizes implementation details for this module area."
 
 
 def find_entry_point(path: Path) -> dict[str, str]:
@@ -275,31 +317,50 @@ def _python_import_targets(file_path: Path) -> list[str]:
 def _js_import_targets(file_path: Path) -> list[str]:
     source = file_path.read_text(encoding="utf-8", errors="ignore")
     import_re = re.compile(r"import\s+(?:[^\n]*?\s+from\s+)?['\"]([^'\"]+)['\"]", re.MULTILINE)
+    export_re = re.compile(r"export\s+[^\n]*?\s+from\s+['\"]([^'\"]+)['\"]", re.MULTILINE)
     require_re = re.compile(r"require\(\s*['\"]([^'\"]+)['\"]\s*\)")
+    dynamic_import_re = re.compile(r"import\(\s*['\"]([^'\"]+)['\"]\s*\)")
     targets = import_re.findall(source)
+    targets.extend(export_re.findall(source))
     targets.extend(require_re.findall(source))
+    targets.extend(dynamic_import_re.findall(source))
     return targets
 
 
 def _resolve_local_target(source_file: Path, import_target: str, repo_root: Path) -> Path | None:
-    if not import_target.startswith((".", "/")):
+    normalized_target = import_target.strip()
+    if not normalized_target:
         return None
 
     source_dir = source_file.parent
-    candidate = repo_root / import_target.lstrip("/") if import_target.startswith("/") else source_dir / import_target
-    possible_files = [
-        candidate,
-        candidate.with_suffix(".py"),
-        candidate.with_suffix(".js"),
-        candidate.with_suffix(".ts"),
-        candidate / "__init__.py",
-        candidate / "index.js",
-        candidate / "index.ts",
-    ]
+    candidate_roots: list[Path] = []
 
-    for item in possible_files:
-        if item.exists() and item.is_file():
-            return item.resolve()
+    if normalized_target.startswith("./") or normalized_target.startswith("../"):
+        candidate_roots.append((source_dir / normalized_target).resolve())
+    elif normalized_target.startswith("/"):
+        candidate_roots.append((repo_root / normalized_target.lstrip("/")).resolve())
+    elif normalized_target.startswith("@/"):
+        candidate_roots.append((repo_root / normalized_target[2:]).resolve())
+        candidate_roots.append((repo_root / "src" / normalized_target[2:]).resolve())
+    else:
+        module_like = normalized_target.replace(".", "/")
+        candidate_roots.append((repo_root / module_like).resolve())
+        candidate_roots.append((repo_root / "src" / module_like).resolve())
+
+    possible_suffixes = ["", ".py", ".js", ".ts", ".tsx", ".jsx"]
+    index_candidates = ["__init__.py", "index.js", "index.ts", "index.tsx", "index.jsx"]
+
+    for candidate_root in candidate_roots:
+        for suffix in possible_suffixes:
+            candidate_file = candidate_root if suffix == "" else candidate_root.with_suffix(suffix)
+            if candidate_file.exists() and candidate_file.is_file():
+                return candidate_file.resolve()
+
+        if candidate_root.exists() and candidate_root.is_dir():
+            for index_name in index_candidates:
+                index_file = candidate_root / index_name
+                if index_file.exists() and index_file.is_file():
+                    return index_file.resolve()
 
     return None
 
@@ -310,10 +371,13 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
     seen_edges: set[tuple[str, str]] = set()
 
     files: list[Path] = []
+    import_attempts = 0
+    unresolved_local_imports = 0
+    unresolved_samples: list[str] = []
     for root, dirnames, filenames in os.walk(path):
         dirnames[:] = [item for item in dirnames if item not in EXCLUDED_DIRS]
         for filename in filenames:
-            if filename.endswith((".py", ".js", ".ts")):
+            if filename.endswith((".py", ".js", ".ts", ".tsx", ".jsx")):
                 files.append(Path(root) / filename)
 
     for file_path in files:
@@ -325,8 +389,14 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
         imports = _python_import_targets(file_path) if file_path.suffix == ".py" else _js_import_targets(file_path)
 
         for import_target in imports:
+            import_attempts += 1
             resolved = _resolve_local_target(file_path, import_target, path)
             if not resolved:
+                is_likely_local = import_target.startswith((".", "/", "@/"))
+                if is_likely_local:
+                    unresolved_local_imports += 1
+                    if len(unresolved_samples) < 8:
+                        unresolved_samples.append(f"{_node_id(file_path, path)} -> {import_target}")
                 continue
 
             target_path = Path(resolved)
@@ -347,7 +417,93 @@ def extract_dependencies(path: Path) -> dict[str, list[dict[str, Any]]]:
 
     nodes = [nodes_by_id[key] for key in sorted(nodes_by_id)]
     edge_list = sorted(edges, key=lambda edge: (edge["source"], edge["target"]))
-    return {"nodes": nodes, "edges": edge_list}
+    return {
+        "nodes": nodes,
+        "edges": edge_list,
+        "meta": {
+            "import_attempts": import_attempts,
+            "resolved_edges": len(edge_list),
+            "unresolved_local_imports": unresolved_local_imports,
+            "unresolved_samples": unresolved_samples,
+        },
+    }
+
+
+def deterministic_validation_checks(
+    repo_path: Path,
+    m2_entry: dict[str, str],
+    m3_graph: dict[str, Any],
+    b1_critical: list[dict[str, str]],
+) -> dict[str, Any]:
+    entry_file = str(m2_entry.get("file", "")).strip()
+    entry_exists = False
+    if entry_file:
+        entry_exists = (repo_path / entry_file.lstrip("/")).exists()
+
+    graph_meta = m3_graph.get("meta", {}) if isinstance(m3_graph.get("meta", {}), dict) else {}
+    node_count = len(m3_graph.get("nodes", [])) if isinstance(m3_graph.get("nodes", []), list) else 0
+    edge_count = len(m3_graph.get("edges", [])) if isinstance(m3_graph.get("edges", []), list) else 0
+    unresolved_local_imports = int(graph_meta.get("unresolved_local_imports", 0) or 0)
+    import_attempts = int(graph_meta.get("import_attempts", 0) or 0)
+    critical_paths = [str(item.get("file", "")).lower() for item in b1_critical if isinstance(item, dict)]
+    has_security_critical = any(any(token in path for token in ["auth", "security", "jwt"]) for path in critical_paths)
+    has_data_critical = any(any(token in path for token in ["db", "database", "model", "repository"]) for path in critical_paths)
+    has_api_critical = any(any(token in path for token in ["route", "controller", "service", "handler"]) for path in critical_paths)
+
+    checks = [
+        {
+            "name": "entry-point-detected",
+            "passed": bool(entry_file),
+            "detail": f"Entry file: {entry_file or 'not detected'}",
+        },
+        {
+            "name": "entry-point-exists",
+            "passed": entry_exists if entry_file else False,
+            "detail": "Entry file exists on disk" if entry_exists else "Entry file missing or unresolved",
+        },
+        {
+            "name": "dependency-edges-present",
+            "passed": edge_count > 0 or node_count <= 1,
+            "detail": f"Detected {edge_count} dependency edges across {node_count} nodes",
+        },
+        {
+            "name": "import-resolution-sanity",
+            "passed": unresolved_local_imports == 0,
+            "detail": f"Unresolved local imports: {unresolved_local_imports} / attempts: {import_attempts}",
+        },
+        {
+            "name": "critical-file-coverage",
+            "passed": has_api_critical and (has_security_critical or has_data_critical),
+            "detail": "Critical files include API flow plus security/data infrastructure coverage",
+        },
+    ]
+
+    warnings: list[str] = []
+    if not entry_file:
+        warnings.append("No clear entry point detected by deterministic scan.")
+    if entry_file and not entry_exists:
+        warnings.append("Detected entry point file does not exist in repository snapshot.")
+    if node_count > 1 and edge_count == 0:
+        warnings.append("Dependency graph has nodes but no edges; import extraction may be incomplete.")
+    if unresolved_local_imports > 0:
+        warnings.append("Some local imports could not be resolved; dependency map may be partial.")
+    if not (has_security_critical or has_data_critical):
+        warnings.append("Critical file list may miss security or data-layer anchors.")
+    if not has_api_critical:
+        warnings.append("Critical file list may miss API/request-processing anchors.")
+
+    if isinstance(graph_meta.get("unresolved_samples"), list):
+        for item in graph_meta["unresolved_samples"][:5]:
+            if isinstance(item, str):
+                warnings.append(f"Unresolved import sample: {item}")
+
+    passed_count = sum(1 for item in checks if item["passed"])
+    score = int((passed_count / len(checks)) * 100) if checks else 0
+    return {
+        "score": score,
+        "checks": checks,
+        "warnings": warnings[:10],
+    }
 
 
 def _truncate_payload(payload: dict[str, Any]) -> str:
@@ -517,6 +673,23 @@ def _deterministic_critical_files(path: Path) -> list[dict[str, str]]:
                     }
                 )
 
+            lowered = filename.lower()
+            full_path = normalize_path(Path(root) / filename, path)
+            if any(token in lowered for token in ["controller", "route", "service", "repository", "model"]):
+                findings.append(
+                    {
+                        "file": full_path,
+                        "reason": "Core request-processing or data-contract component.",
+                    }
+                )
+            if any(token in lowered for token in ["auth", "security", "jwt", "config", "db", "database"]):
+                findings.append(
+                    {
+                        "file": full_path,
+                        "reason": "Execution-critical infrastructure/security or persistence file.",
+                    }
+                )
+
     unique: dict[str, str] = {}
     for item in findings:
         unique[item["file"]] = item["reason"]
@@ -555,6 +728,65 @@ def generate_ai_insights(deterministic_data: dict[str, Any]) -> dict[str, Any]:
         "b3_summary": b3_summary,
         "b1_critical": b1_critical,
     }
+
+
+def merge_critical_files(
+    ai_critical: list[dict[str, str]],
+    deterministic_critical: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    merged: dict[str, str] = {}
+
+    for item in ai_critical:
+        file_value = str(item.get("file", "")).strip()
+        reason_value = str(item.get("reason", "")).strip()
+        if file_value:
+            merged[file_value] = reason_value or "Identified as critical by AI analysis."
+
+    for item in deterministic_critical:
+        file_value = str(item.get("file", "")).strip()
+        reason_value = str(item.get("reason", "")).strip()
+        if file_value and file_value not in merged:
+            merged[file_value] = reason_value or "Identified as critical by deterministic heuristics."
+
+    ordered = sorted(merged.items(), key=lambda pair: pair[0])
+    return [{"file": file_path, "reason": reason} for file_path, reason in ordered[:8]]
+
+
+def build_execution_flow_explanation(
+    entry_file: str,
+    m1_folders: list[dict[str, str]],
+    m3_graph: dict[str, Any],
+) -> str:
+    folder_paths = [str(item.get("path", "")).lower() for item in m1_folders if isinstance(item, dict)]
+    has_routes = any("route" in path for path in folder_paths)
+    has_controllers = any("controller" in path for path in folder_paths)
+    has_services = any("service" in path for path in folder_paths)
+    has_models = any("model" in path for path in folder_paths)
+    has_db = any(token in path for path in folder_paths for token in ["db", "database", "repository"])
+
+    chain = ["Request"]
+    if has_routes:
+        chain.append("Route")
+    if has_controllers:
+        chain.append("Controller")
+    if has_services:
+        chain.append("Service")
+    if has_models:
+        chain.append("Model")
+    if has_db:
+        chain.append("Database")
+    if len(chain) == 1:
+        chain.extend(["Handler", "Core Logic"])
+
+    edge_count = len(m3_graph.get("edges", [])) if isinstance(m3_graph.get("edges", []), list) else 0
+    node_count = len(m3_graph.get("nodes", [])) if isinstance(m3_graph.get("nodes", []), list) else 0
+    entry_text = entry_file or "(entry point not confidently detected)"
+
+    return (
+        f"Entry file: **{entry_text}**\n\n"
+        f"Execution chain: **{' → '.join(chain)}**\n\n"
+        f"Deterministic graph coverage: **{node_count} nodes / {edge_count} edges**."
+    )
 
 
 def _collect_code_files(path: Path) -> list[Path]:
@@ -777,8 +1009,17 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
             b3_summary = build_fallback_summary(repo_path, deterministic_data)
             b1_critical = _deterministic_critical_files(repo_path)
 
+        deterministic_critical = _deterministic_critical_files(repo_path)
+        b1_critical_merged = merge_critical_files(b1_critical, deterministic_critical)
+
         security_report = security_sentinel(repo_path, deterministic_data)
         evolution_report = evolution_tracer(repo_path)
+        deterministic_validation = deterministic_validation_checks(
+            repo_path,
+            m2_entry,
+            m3_graph,
+            b1_critical_merged,
+        )
 
         target_for_impact = m2_entry.get("file", "")
         impact_report = impact_radius_from_graph(m3_graph, target_for_impact)
@@ -797,12 +1038,17 @@ def analyze_repo(request: RepoRequest) -> AnalyzeResponse:
                 "b2_execution_flow": {
                     "entry": m2_entry.get("file", ""),
                     "step_count": len(m3_graph.get("edges", [])),
-                    "explanation": "Execution flow approximated from deterministic import dependency edges.",
+                    "explanation": build_execution_flow_explanation(
+                        m2_entry.get("file", ""),
+                        m1_folders,
+                        m3_graph,
+                    ),
                 },
-                "b1_critical": b1_critical,
+                "b1_critical": b1_critical_merged,
                 "m3_graph": m3_graph,
                 "security_sentinel": security_report,
                 "evolution_tracer": evolution_report,
+                "deterministic_validation": deterministic_validation,
                 "impact_radius": {
                     **impact_report,
                     "developer_warning": impact_warning,

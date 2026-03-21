@@ -35,6 +35,30 @@ export interface AnalysisData {
 
   /** M3 — Dependency Mapping (React Flow compatible graph) */
   m3_graph: DependencyGraph;
+
+  /** Gateway source metadata for transparency and caching context */
+  gateway_meta?: GatewayMeta;
+
+  /** Deterministic backend validation checks */
+  deterministic_validation?: DeterministicValidation;
+}
+
+export interface GatewayMeta {
+  source: "hot-cache" | "neondb-cache" | "ai-engine" | string;
+  cache_hit: boolean;
+  generated_at: string;
+}
+
+export interface ValidationCheck {
+  name: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface DeterministicValidation {
+  score: number;
+  checks: ValidationCheck[];
+  warnings: string[];
 }
 
 /** A single folder and its purpose (M1) */
